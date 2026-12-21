@@ -1,0 +1,9 @@
+# build output
+*.exe
+*.obj
+*.pdb
+
+# data the program creates next to itself
+Backups/
+settings.json
+DesktopIconPositions.log
