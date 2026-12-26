@@ -1,0 +1,7 @@
+# Windows tools (cmd, the VB compiler) are happiest with CRLF line endings
+*.bat       text eol=crlf
+*.vb        text eol=crlf
+*.manifest  text eol=crlf
+*.md        text eol=lf
+*.yml       text eol=lf
+*.ico       binary

@@ -10,7 +10,7 @@ if not exist "%VBC%" (
     echo vbc.exe was not found at:
     echo   %VBC%
     echo This needs 64-bit Windows with .NET Framework 4.x.
-    pause
+    if not defined CI pause
     exit /b 1
 )
 
@@ -28,10 +28,10 @@ echo Building DesktopIconPositions.exe ...
 if errorlevel 1 (
     echo.
     echo BUILD FAILED. Please copy the error lines above and send them back.
-    pause
+    if not defined CI pause
     exit /b 1
 )
 
 echo.
 echo Done: DesktopIconPositions.exe
-pause
+if not defined CI pause

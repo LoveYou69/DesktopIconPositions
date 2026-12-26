@@ -47,6 +47,7 @@ Friend Module Program
         Application.EnableVisualStyles()
         Application.SetCompatibleTextRenderingDefault(False)
         AppSettings.Load()
+        Theme.Resolve()
         Application.Run(New MainForm())
     End Sub
 End Module
@@ -54,6 +55,90 @@ End Module
 ' =====================================================================
 '  Native API
 ' =====================================================================
+<StructLayout(LayoutKind.Sequential)>
+Friend Structure RECTI
+    Public x0 As Integer
+    Public y0 As Integer
+    Public x1 As Integer
+    Public y1 As Integer
+End Structure
+
+<StructLayout(LayoutKind.Sequential)>
+Friend Structure POINTI
+    Public x As Integer
+    Public y As Integer
+End Structure
+
+<ComImport(), Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)>
+Friend Interface IServiceProviderCom
+    <PreserveSig()>
+    Function QueryService(ByRef guidService As Guid, ByRef riid As Guid, <MarshalAs(UnmanagedType.IUnknown)> ByRef ppvObject As Object) As Integer
+End Interface
+
+' Only QueryActiveShellView is used; the other methods are placeholders that keep the vtable order right
+<ComImport(), Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)>
+Friend Interface IShellBrowserCom
+    <PreserveSig()> Function GetWindow() As Integer
+    <PreserveSig()> Function ContextSensitiveHelp() As Integer
+    <PreserveSig()> Function InsertMenusSB() As Integer
+    <PreserveSig()> Function SetMenuSB() As Integer
+    <PreserveSig()> Function RemoveMenusSB() As Integer
+    <PreserveSig()> Function SetStatusTextSB() As Integer
+    <PreserveSig()> Function EnableModelessSB() As Integer
+    <PreserveSig()> Function TranslateAcceleratorSB() As Integer
+    <PreserveSig()> Function BrowseObject() As Integer
+    <PreserveSig()> Function GetViewStateStream() As Integer
+    <PreserveSig()> Function GetControlWindow() As Integer
+    <PreserveSig()> Function SendControlMsg() As Integer
+    <PreserveSig()>
+    Function QueryActiveShellView(<MarshalAs(UnmanagedType.IUnknown)> ByRef ppshv As Object) As Integer
+End Interface
+
+<ComImport(), Guid("CDE725B0-CCC9-4519-917E-325D72FAB4CE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)>
+Friend Interface IFolderViewCom
+    <PreserveSig()> Function GetCurrentViewMode(ByRef pViewMode As Integer) As Integer
+    <PreserveSig()> Function SetCurrentViewMode(ByVal viewMode As Integer) As Integer
+    <PreserveSig()> Function GetFolder(ByRef riid As Guid, <MarshalAs(UnmanagedType.IUnknown)> ByRef ppv As Object) As Integer
+    <PreserveSig()> Function Item(ByVal iItemIndex As Integer, ByRef ppidl As IntPtr) As Integer
+    <PreserveSig()> Function ItemCount(ByVal uFlags As UInteger, ByRef pcItems As Integer) As Integer
+    <PreserveSig()> Function Items(ByVal uFlags As UInteger, ByRef riid As Guid, <MarshalAs(UnmanagedType.IUnknown)> ByRef ppv As Object) As Integer
+    <PreserveSig()> Function GetSelectionMarkedItem(ByRef piItem As Integer) As Integer
+    <PreserveSig()> Function GetFocusedItem(ByRef piItem As Integer) As Integer
+    <PreserveSig()> Function GetItemPosition(ByVal pidl As IntPtr, ByRef ppt As POINTI) As Integer
+    <PreserveSig()> Function GetSpacing(ByRef ppt As POINTI) As Integer
+    <PreserveSig()> Function GetDefaultSpacing(ByRef ppt As POINTI) As Integer
+    <PreserveSig()> Function GetAutoArrange() As Integer
+    <PreserveSig()> Function SelectItem(ByVal iItem As Integer, ByVal dwFlags As UInteger) As Integer
+    <PreserveSig()>
+    Function SelectAndPositionItems(ByVal cidl As UInteger, <MarshalAs(UnmanagedType.LPArray, SizeParamIndex:=0)> ByVal apidl As IntPtr(), <MarshalAs(UnmanagedType.LPArray, SizeParamIndex:=0)> ByVal apt As POINTI(), ByVal dwFlags As UInteger) As Integer
+End Interface
+
+' Only GetViewModeAndIconSize is used; the other methods keep the vtable order right
+<ComImport(), Guid("1AF3A467-214F-4298-908E-06B03E0B39F9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)>
+Friend Interface IFolderView2Com
+    Inherits IFolderViewCom
+    <PreserveSig()> Function SetGroupBy() As Integer
+    <PreserveSig()> Function GetGroupBy() As Integer
+    <PreserveSig()> Function SetViewProperty() As Integer
+    <PreserveSig()> Function GetViewProperty() As Integer
+    <PreserveSig()> Function SetTileViewProperties() As Integer
+    <PreserveSig()> Function SetExtendedTileViewProperties() As Integer
+    <PreserveSig()> Function SetText() As Integer
+    <PreserveSig()> Function SetCurrentFolderFlags() As Integer
+    <PreserveSig()> Function GetCurrentFolderFlags() As Integer
+    <PreserveSig()> Function GetSortColumnCount() As Integer
+    <PreserveSig()> Function SetSortColumns() As Integer
+    <PreserveSig()> Function GetSortColumns() As Integer
+    <PreserveSig()> Function GetItem() As Integer
+    <PreserveSig()> Function GetVisibleItem() As Integer
+    <PreserveSig()> Function GetSelectedItem() As Integer
+    <PreserveSig()> Function GetSelection() As Integer
+    <PreserveSig()> Function GetSelectionState() As Integer
+    <PreserveSig()> Function InvokeVerbOnSelection() As Integer
+    <PreserveSig()> Function SetViewModeAndIconSize() As Integer
+    <PreserveSig()> Function GetViewModeAndIconSize(ByRef pfvm As Integer, ByRef piImageSize As Integer) As Integer
+End Interface
+
 <StructLayout(LayoutKind.Sequential)>
 Friend Structure SIZEI
     Public cx As Integer
@@ -67,19 +152,8 @@ Friend Interface IShellItemImageFactory
 End Interface
 
 Friend Module Native
-    Declare Unicode Function FindWindow Lib "user32.dll" Alias "FindWindowW" (ByVal cls As String, ByVal title As String) As IntPtr
-    Declare Unicode Function FindWindowEx Lib "user32.dll" Alias "FindWindowExW" (ByVal parent As IntPtr, ByVal after As IntPtr, ByVal cls As String, ByVal title As String) As IntPtr
-    Declare Function SendMessage Lib "user32.dll" Alias "SendMessageW" (ByVal h As IntPtr, ByVal msg As Integer, ByVal w As IntPtr, ByVal l As IntPtr) As IntPtr
-    Declare Function GetWindowThreadProcessId Lib "user32.dll" (ByVal h As IntPtr, ByRef pid As UInteger) As UInteger
-    Declare Function GetWindowLong Lib "user32.dll" Alias "GetWindowLongW" (ByVal h As IntPtr, ByVal idx As Integer) As Integer
     Declare Function SetProcessDPIAware Lib "user32.dll" () As Boolean
     Declare Function DestroyIcon Lib "user32.dll" (ByVal h As IntPtr) As Boolean
-    Declare Function OpenProcess Lib "kernel32.dll" (ByVal access As UInteger, ByVal inherit As Boolean, ByVal pid As UInteger) As IntPtr
-    Declare Function VirtualAllocEx Lib "kernel32.dll" (ByVal proc As IntPtr, ByVal addr As IntPtr, ByVal size As UIntPtr, ByVal allocType As UInteger, ByVal protect As UInteger) As IntPtr
-    Declare Function VirtualFreeEx Lib "kernel32.dll" (ByVal proc As IntPtr, ByVal addr As IntPtr, ByVal size As UIntPtr, ByVal freeType As UInteger) As Boolean
-    Declare Function ReadProcessMemory Lib "kernel32.dll" (ByVal proc As IntPtr, ByVal addr As IntPtr, ByVal buf As Byte(), ByVal size As Integer, ByRef bytesRead As IntPtr) As Boolean
-    Declare Function WriteProcessMemory Lib "kernel32.dll" (ByVal proc As IntPtr, ByVal addr As IntPtr, ByVal buf As Byte(), ByVal size As Integer, ByRef bytesWritten As IntPtr) As Boolean
-    Declare Function CloseHandle Lib "kernel32.dll" (ByVal h As IntPtr) As Boolean
     Declare Function SHGetImageList Lib "shell32.dll" (ByVal which As Integer, ByRef riid As Guid, ByRef ppv As IntPtr) As Integer
     Declare Function ImageList_GetIcon Lib "comctl32.dll" (ByVal himl As IntPtr, ByVal idx As Integer, ByVal flags As Integer) As IntPtr
     Declare Unicode Function SHParseDisplayName Lib "shell32.dll" (ByVal name As String, ByVal bc As IntPtr, ByRef pidl As IntPtr, ByVal attrIn As UInteger, ByRef attrOut As UInteger) As Integer
@@ -88,6 +162,14 @@ Friend Module Native
     Declare Unicode Function SHGetFileInfoPath Lib "shell32.dll" Alias "SHGetFileInfoW" (ByVal path As String, ByVal attrs As UInteger, ByRef fi As SHFILEINFO, ByVal cb As UInteger, ByVal flags As UInteger) As IntPtr
     Declare Unicode Function SHCreateItemFromParsingName Lib "shell32.dll" (ByVal path As String, ByVal pbc As IntPtr, ByRef riid As Guid, ByRef ppv As IntPtr) As Integer
     Declare Function DeleteObject Lib "gdi32.dll" (ByVal h As IntPtr) As Boolean
+    Declare Function SetThreadDpiAwarenessContext Lib "user32.dll" (ByVal ctx As IntPtr) As IntPtr
+    Declare Function GetSystemMetrics Lib "user32.dll" (ByVal index As Integer) As Integer
+    Declare Function SystemParametersInfo Lib "user32.dll" Alias "SystemParametersInfoW" (ByVal action As Integer, ByVal param As Integer, ByRef rc As RECTI, ByVal winIni As Integer) As Integer
+    Declare Function MonitorFromWindow Lib "user32.dll" (ByVal hwnd As IntPtr, ByVal flags As UInteger) As IntPtr
+    Declare Function GetDpiForMonitor Lib "shcore.dll" (ByVal hMonitor As IntPtr, ByVal dpiType As Integer, ByRef dpiX As UInteger, ByRef dpiY As UInteger) As Integer
+    Declare Unicode Function SetWindowTheme Lib "uxtheme.dll" (ByVal hWnd As IntPtr, ByVal appName As String, ByVal idList As String) As Integer
+    Declare Function SHGetNameFromIDList Lib "shell32.dll" (ByVal pidl As IntPtr, ByVal sigdnName As Integer, ByRef ppszName As IntPtr) As Integer
+    Declare Function DwmSetWindowAttribute Lib "dwmapi.dll" (ByVal hwnd As IntPtr, ByVal attr As Integer, ByRef value As Integer, ByVal size As Integer) As Integer
 
     <StructLayout(LayoutKind.Sequential, CharSet:=CharSet.Unicode)>
     Friend Structure SHFILEINFO
@@ -109,19 +191,21 @@ Friend NotInheritable Class Loc
 
     Shared Sub New()
         EN("title") = "Desktop Icon Positions"
-        EN("info") = "Icons on desktop: {0}  |  Resolution: {1}"
+        EN("info") = "Icons on desktop: {0}  |  Resolution: {1}  |  Scale: {2}%"
         EN("infoErr") = "Could not read the desktop."
         EN("btnBackup") = "Save positions"
         EN("btnRestore") = "Restore selected"
         EN("btnBrowse") = "Restore from file..."
         EN("btnFolder") = "Open folder"
         EN("btnDelete") = "Delete selected"
-        EN("btnLang") = "Ελληνικά"
+        EN("btnLang") = "Language ▾"
         EN("btnZoom") = "Enlarge preview"
         EN("colFile") = "File"
         EN("colDate") = "Date"
         EN("colCount") = "Icons"
         EN("colRes") = "Resolution"
+        EN("colScale") = "Scale"
+        EN("dpiWarn") = vbLf & vbLf & "Warning: this backup was made at {0}% display scale, but the current scale is {1}%. Positions are in pixels, so icons may not line up with the grid."
         EN("logFolder") = "Backup folder: {0}"
         EN("logSaved") = "Saved {0} icons: {1}"
         EN("logRestore") = "Restored: {0} icons moved.{1}"
@@ -152,29 +236,39 @@ Friend NotInheritable Class Loc
         EN("legendFrom") = "Current position"
         EN("legendMissing") = "Not on desktop"
         EN("logIconNotes") = "Icons without an exact picture: {0}"
+        EN("theme_auto") = "Theme: Auto"
+        EN("theme_dark") = "Theme: Dark"
+        EN("theme_light") = "Theme: Light"
         EN("errLogHint") = "Details were saved to: {0}"
+        EN("errDesktop") = "The desktop could not be read (details in the error log)."
+        EN("langTitle") = "Language"
+        EN("langExport") = "Export translation template"
+        EN("langExported") = "The template was saved to:" & vbLf & "{0}" & vbLf & vbLf & "Copy it, rename it (for example fr.txt), set @code and @name at the top and translate the text after each '='. Keep the file in the same folder: it appears in this list."
+        EN("btnOk") = "OK"
+        EN("btnCancel") = "Cancel"
+        EN("chkAdapt") = "Adjust positions when the resolution or scale differs"
+        EN("adaptInfo") = vbLf & vbLf & "The backup was made at {0}. Positions will be adjusted to the current {1}."
+        EN("capAdapted") = "adapted from {0}"
         EN("btnAbout") = "About"
         EN("aboutTitle") = "About"
         EN("aboutText") = "Desktop Icon Positions {0}" & vbLf & vbLf & "Saves the positions of your desktop icons and restores them when needed." & vbLf & vbLf & "Portable: backups and settings are stored next to the program, in:" & vbLf & "{1}" & vbLf & vbLf & "Error log: {2}"
-        EN("errNoList") = "The desktop icon list was not found."
-        EN("errNoLv") = "The desktop SysListView32 was not found."
-        EN("err64") = "64-bit Windows is required."
-        EN("errProc") = "Cannot access the Explorer process."
 
         EL("title") = "Θέσεις εικονιδίων Desktop"
-        EL("info") = "Εικονίδια στην επιφάνεια εργασίας: {0}  |  Ανάλυση: {1}"
+        EL("info") = "Εικονίδια στην επιφάνεια εργασίας: {0}  |  Ανάλυση: {1}  |  Κλίμακα: {2}%"
         EL("infoErr") = "Σφάλμα ανάγνωσης της επιφάνειας εργασίας."
         EL("btnBackup") = "Αποθήκευση θέσεων"
         EL("btnRestore") = "Επαναφορά επιλεγμένου"
         EL("btnBrowse") = "Επαναφορά από αρχείο..."
         EL("btnFolder") = "Άνοιγμα φακέλου"
         EL("btnDelete") = "Διαγραφή επιλεγμένου"
-        EL("btnLang") = "English"
+        EL("btnLang") = "Γλώσσα ▾"
         EL("btnZoom") = "Μεγέθυνση προεπισκόπησης"
         EL("colFile") = "Αρχείο"
         EL("colDate") = "Ημερομηνία"
         EL("colCount") = "Εικονίδια"
         EL("colRes") = "Ανάλυση"
+        EL("colScale") = "Κλίμακα"
+        EL("dpiWarn") = vbLf & vbLf & "Προσοχή: το backup έγινε με κλίμακα οθόνης {0}%, ενώ τώρα έχεις {1}%. Οι θέσεις είναι σε pixel, οπότε τα εικονίδια μπορεί να μη ευθυγραμμίζονται με το πλέγμα."
         EL("logFolder") = "Φάκελος backup: {0}"
         EL("logSaved") = "Αποθηκεύτηκαν {0} εικονίδια: {1}"
         EL("logRestore") = "Επαναφορά: μετακινήθηκαν {0} εικονίδια.{1}"
@@ -205,22 +299,196 @@ Friend NotInheritable Class Loc
         EL("legendFrom") = "Τωρινή θέση"
         EL("legendMissing") = "Δεν υπάρχει τώρα"
         EL("logIconNotes") = "Εικονίδια χωρίς ακριβή εικόνα: {0}"
+        EL("theme_auto") = "Θέμα: Αυτόματο"
+        EL("theme_dark") = "Θέμα: Σκούρο"
+        EL("theme_light") = "Θέμα: Φωτεινό"
         EL("errLogHint") = "Οι λεπτομέρειες αποθηκεύτηκαν στο: {0}"
+        EL("errDesktop") = "Η επιφάνεια εργασίας δεν μπόρεσε να διαβαστεί (λεπτομέρειες στο αρχείο σφαλμάτων)."
+        EL("langTitle") = "Γλώσσα"
+        EL("langExport") = "Εξαγωγή προτύπου μετάφρασης"
+        EL("langExported") = "Το πρότυπο αποθηκεύτηκε στο:" & vbLf & "{0}" & vbLf & vbLf & "Αντίγραψέ το, μετονόμασέ το (π.χ. fr.txt), όρισε τα @code και @name στην αρχή και μετάφρασε το κείμενο μετά από κάθε '='. Κράτα το αρχείο στον ίδιο φάκελο: θα εμφανιστεί σε αυτή τη λίστα."
+        EL("btnOk") = "OK"
+        EL("btnCancel") = "Άκυρο"
+        EL("chkAdapt") = "Προσαρμογή θέσεων όταν διαφέρει η ανάλυση ή η κλίμακα"
+        EL("adaptInfo") = vbLf & vbLf & "Το backup έγινε σε {0}. Οι θέσεις θα προσαρμοστούν στο τωρινό {1}."
+        EL("capAdapted") = "προσαρμοσμένο από {0}"
         EL("btnAbout") = "Σχετικά"
         EL("aboutTitle") = "Σχετικά"
         EL("aboutText") = "Desktop Icon Positions {0}" & vbLf & vbLf & "Αποθηκεύει τις θέσεις των εικονιδίων της επιφάνειας εργασίας και τις επαναφέρει όταν χρειάζεται." & vbLf & vbLf & "Φορητό: τα backups και οι ρυθμίσεις αποθηκεύονται δίπλα στο πρόγραμμα, στον φάκελο:" & vbLf & "{1}" & vbLf & vbLf & "Αρχείο σφαλμάτων: {2}"
-        EL("errNoList") = "Δεν βρέθηκε η λίστα εικονιδίων της επιφάνειας εργασίας."
-        EL("errNoLv") = "Δεν βρέθηκε το SysListView32 του Desktop."
-        EL("err64") = "Απαιτούνται 64-bit Windows."
-        EL("errProc") = "Αδυναμία πρόσβασης στη διεργασία του Explorer."
     End Sub
 
+    ' --- language packs: English and Greek are built in; any other language comes from lang\<code>.txt ---
+    Private Shared ReadOnly Packs As Dictionary(Of String, Dictionary(Of String, String)) = MakePacks()
+    Private Shared ReadOnly PackNames As Dictionary(Of String, String) = MakeNames()
+
+    Private Shared Function MakePacks() As Dictionary(Of String, Dictionary(Of String, String))
+        Dim d As New Dictionary(Of String, Dictionary(Of String, String))(StringComparer.OrdinalIgnoreCase)
+        d("en") = EN
+        d("el") = EL
+        Return d
+    End Function
+
+    Private Shared Function MakeNames() As Dictionary(Of String, String)
+        Dim d As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        d("en") = "English"
+        d("el") = "Ελληνικά"
+        Return d
+    End Function
+
+    Private Shared Function LangDir() As String
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory.TrimEnd("\"c), "lang")
+    End Function
+
+    Public Shared Function Has(ByVal code As String) As Boolean
+        Return Not String.IsNullOrEmpty(code) AndAlso Packs.ContainsKey(code)
+    End Function
+
+    Public Shared Function DisplayName(ByVal code As String) As String
+        Dim n As String = Nothing
+        If PackNames.TryGetValue(code, n) Then Return n
+        Return code
+    End Function
+
+    ' English and Greek first, then the others by name
+    Public Shared Function Codes() As List(Of String)
+        Dim others As New List(Of String)
+        For Each c As String In Packs.Keys
+            If Not String.Equals(c, "en", StringComparison.OrdinalIgnoreCase) AndAlso Not String.Equals(c, "el", StringComparison.OrdinalIgnoreCase) Then others.Add(c)
+        Next
+        others.Sort(Function(a, b) String.Compare(DisplayName(a), DisplayName(b), StringComparison.CurrentCultureIgnoreCase))
+        Dim r As New List(Of String)
+        r.Add("en")
+        r.Add("el")
+        r.AddRange(others)
+        Return r
+    End Function
+
+    Public Shared Sub LoadExternal()
+        Try
+            Dim dir As String = LangDir()
+            If Not Directory.Exists(dir) Then Return
+            For Each fp As String In Directory.GetFiles(dir, "*.txt")
+                If String.Equals(Path.GetFileName(fp), "template.txt", StringComparison.OrdinalIgnoreCase) Then Continue For
+                Try
+                    ParsePack(fp)
+                Catch ex As Exception
+                    ErrorLog.Write("Language file could not be read: " & fp, ex)
+                End Try
+            Next
+        Catch
+        End Try
+    End Sub
+
+    ' Format: "key = text". Lines starting with # are comments. @code and @name describe the language.
+    ' In the text: \n = new line, \t = tab, \s = a space, \\ = a backslash.
+    Private Shared Sub ParsePack(ByVal fp As String)
+        Dim code As String = Nothing
+        Dim title As String = Nothing
+        Dim entries As New Dictionary(Of String, String)
+        For Each raw As String In File.ReadAllLines(fp, Encoding.UTF8)
+            Dim line As String = raw.Trim()
+            If line.Length = 0 OrElse line.StartsWith("#") Then Continue For
+            Dim eq As Integer = line.IndexOf("="c)
+            If eq <= 0 Then Continue For
+            Dim key As String = line.Substring(0, eq).Trim()
+            Dim val As String = Unescape(line.Substring(eq + 1).Trim())
+            If key = "@code" Then
+                code = val.Trim().ToLowerInvariant()
+            ElseIf key = "@name" Then
+                title = val
+            Else
+                entries(key) = val
+            End If
+        Next
+        If String.IsNullOrEmpty(code) OrElse code = "xx" Then Return
+        Dim d As Dictionary(Of String, String) = Nothing
+        If Not Packs.TryGetValue(code, d) Then
+            d = New Dictionary(Of String, String)
+            Packs(code) = d
+        End If
+        For Each kv As KeyValuePair(Of String, String) In entries
+            d(kv.Key) = kv.Value
+        Next
+        If Not String.IsNullOrEmpty(title) Then
+            PackNames(code) = title
+        ElseIf Not PackNames.ContainsKey(code) Then
+            PackNames(code) = code
+        End If
+    End Sub
+
+    Private Shared Function Unescape(ByVal t As String) As String
+        Dim sb As New StringBuilder()
+        Dim i As Integer = 0
+        While i < t.Length
+            Dim c As Char = t(i)
+            If c = "\"c AndAlso i + 1 < t.Length Then
+                Dim n As Char = t(i + 1)
+                If n = "n"c Then
+                    sb.Append(vbLf)
+                ElseIf n = "t"c Then
+                    sb.Append(vbTab)
+                ElseIf n = "s"c Then
+                    sb.Append(" ")
+                ElseIf n = "\"c Then
+                    sb.Append("\")
+                Else
+                    sb.Append(c)
+                    sb.Append(n)
+                End If
+                i += 2
+            Else
+                sb.Append(c)
+                i += 1
+            End If
+        End While
+        Return sb.ToString()
+    End Function
+
+    Private Shared Function Escape(ByVal t As String) As String
+        Dim r As String = t.Replace("\", "\\").Replace(vbCrLf, "\n").Replace(vbLf, "\n").Replace(vbTab, "\t")
+        If r.StartsWith(" ") Then r = "\s" & r.Substring(1)
+        If r.EndsWith(" ") Then r = r.Substring(0, r.Length - 1) & "\s"
+        Return r
+    End Function
+
+    ' Writes all English texts to lang\template.txt, to be copied and translated
+    Public Shared Function ExportTemplate() As String
+        Dim dir As String = LangDir()
+        If Not Directory.Exists(dir) Then Directory.CreateDirectory(dir)
+        Dim fp As String = Path.Combine(dir, "template.txt")
+        Dim keys As New List(Of String)(EN.Keys)
+        keys.Sort(StringComparer.Ordinal)
+        Dim sb As New StringBuilder()
+        sb.AppendLine("# Desktop Icon Positions - language file")
+        sb.AppendLine("# 1. Save a copy of this file as <code>.txt (for example fr.txt) in this folder, as UTF-8.")
+        sb.AppendLine("# 2. Set @code and @name below, then translate the text after each '='.")
+        sb.AppendLine("# Keep {0}, {1}, ... exactly as they are. \n is a new line, \s is a space at the start or end of a text.")
+        sb.AppendLine("# Lines that are missing fall back to English. Lines starting with # are ignored.")
+        sb.AppendLine()
+        sb.AppendLine("@code = xx")
+        sb.AppendLine("@name = Language name")
+        sb.AppendLine()
+        For Each k As String In keys
+            sb.AppendLine(k & " = " & Escape(EN(k)))
+        Next
+        File.WriteAllText(fp, sb.ToString(), New UTF8Encoding(True))
+        Return fp
+    End Function
+
     Public Shared Function T(ByVal key As String, ByVal ParamArray args() As Object) As String
-        Dim d As Dictionary(Of String, String) = EN
-        If Lang = "el" Then d = EL
         Dim f As String = Nothing
-        If Not d.TryGetValue(key, f) Then Return key
-        If args IsNot Nothing AndAlso args.Length > 0 Then Return String.Format(f, args)
+        Dim d As Dictionary(Of String, String) = Nothing
+        Dim found As Boolean = False
+        If Packs.TryGetValue(Lang, d) Then found = d.TryGetValue(key, f)
+        If Not found Then found = EN.TryGetValue(key, f)
+        If Not found Then Return key
+        If args IsNot Nothing AndAlso args.Length > 0 Then
+            Try
+                Return String.Format(f, args)
+            Catch ex As FormatException
+                Return f      ' a broken {n} in a translation must not stop the program
+            End Try
+        End If
         Return f
     End Function
 End Class
@@ -230,11 +498,13 @@ End Class
 ' =====================================================================
 Friend Class IconInfo
     Public Name As String
+    Public Path As String       ' parsing path of the item (e.g. C:\Users\...\Desktop\a.pdf or ::{CLSID}); Nothing for old backups
+    Public NameKey As String    ' "Name", "Name|2", ... (used for old backups without a path)
+    Public Pidl As IntPtr = IntPtr.Zero
     Public Key As String
     Public X As Integer
     Public Y As Integer
     Public Png As String
-    Public ImgIdx As Integer = -1
 End Class
 
 ' Two icons can share a display name. The second one gets the key "Name|2", the third "Name|3", ...
@@ -249,17 +519,80 @@ Friend NotInheritable Class IconKeys
             n += 1
             seen(ic.Name) = n
             If n = 1 Then
-                ic.Key = ic.Name
+                ic.NameKey = ic.Name
             Else
-                ic.Key = ic.Name & "|" & n.ToString()
+                ic.NameKey = ic.Name & "|" & n.ToString()
+            End If
+            If String.IsNullOrEmpty(ic.Path) Then
+                ic.Key = ic.NameKey
+            Else
+                ic.Key = PathKeys.Normalize(ic.Path)
             End If
         Next
     End Sub
 End Class
 
+' The same file has a different full path on another account (C:\Users\Other\Desktop\...) or when the
+' desktop is moved to OneDrive. The desktop folders are therefore replaced by a placeholder.
+Friend NotInheritable Class PathKeys
+    Private Shared ReadOnly userDesk As String = SafeFolder(Environment.SpecialFolder.DesktopDirectory)
+    Private Shared ReadOnly commonDesk As String = SafeFolder(Environment.SpecialFolder.CommonDesktopDirectory)
+
+    Private Shared Function SafeFolder(ByVal f As Environment.SpecialFolder) As String
+        Try
+            Return Environment.GetFolderPath(f).TrimEnd("\"c)
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    Public Shared Function Normalize(ByVal p As String) As String
+        If String.IsNullOrEmpty(p) Then Return p
+        If userDesk.Length > 0 AndAlso p.StartsWith(userDesk & "\", StringComparison.OrdinalIgnoreCase) Then Return "<Desktop>" & p.Substring(userDesk.Length)
+        If commonDesk.Length > 0 AndAlso p.StartsWith(commonDesk & "\", StringComparison.OrdinalIgnoreCase) Then Return "<PublicDesktop>" & p.Substring(commonDesk.Length)
+        Return p
+    End Function
+End Class
+
+' Finds the icon on the current desktop that corresponds to an icon of a backup:
+' by path when the backup has one, otherwise by (display) name as before.
+Friend Class CurIndex
+    Private ReadOnly byPath As New Dictionary(Of String, IconInfo)(StringComparer.OrdinalIgnoreCase)
+    Private ReadOnly byNameKey As New Dictionary(Of String, IconInfo)(StringComparer.OrdinalIgnoreCase)
+    Public Count As Integer = 0
+
+    Public Sub Build(ByVal icons As List(Of IconInfo))
+        For Each c As IconInfo In icons
+            If Not String.IsNullOrEmpty(c.Path) Then
+                Dim k As String = PathKeys.Normalize(c.Path)
+                If Not byPath.ContainsKey(k) Then byPath(k) = c
+            End If
+            If Not String.IsNullOrEmpty(c.NameKey) AndAlso Not byNameKey.ContainsKey(c.NameKey) Then byNameKey(c.NameKey) = c
+        Next
+        Count = icons.Count
+    End Sub
+
+    Public Function Find(ByVal ic As IconInfo) As IconInfo
+        Dim r As IconInfo = Nothing
+        If Not String.IsNullOrEmpty(ic.Path) AndAlso byPath.Count > 0 Then
+            byPath.TryGetValue(PathKeys.Normalize(ic.Path), r)
+            Return r
+        End If
+        byNameKey.TryGetValue(ic.NameKey, r)
+        Return r
+    End Function
+End Class
+
 Friend Class BackupData
     Public FilePath As String
     Public Res As String = "1920x1080"
+    Public Dpi As Integer = 0        ' 0 = unknown (backups made before the scale was recorded)
+    Public WorkX As Integer = 0      ' work area (screen without taskbar); WorkW = 0 means unknown
+    Public WorkY As Integer = 0
+    Public WorkW As Integer = 0
+    Public WorkH As Integer = 0
+    Public Adapted As Boolean = False       ' True for the on-the-fly copy whose positions were adjusted to the current screen
+    Public AdaptedFrom As String = ""
     Public Created As String
     Public Icons As New List(Of IconInfo)
     Public Layout As LayoutInfo
@@ -318,6 +651,259 @@ End Class
 ' =====================================================================
 '  Files: everything lives next to the program (portable)
 ' =====================================================================
+Friend NotInheritable Class Theme
+    Public Shared Dark As Boolean = False
+    Private Shared ReadOnly styledTips As New List(Of ToolTip)
+
+    ' "auto" follows the Windows app theme; "dark" and "light" are chosen with the button
+    Public Shared Sub Resolve()
+        Select Case AppSettings.ThemeMode
+            Case "dark"
+                Dark = True
+            Case "light"
+                Dark = False
+            Case Else
+                Dark = WindowsPrefersDark()
+        End Select
+    End Sub
+
+    Private Shared Function WindowsPrefersDark() As Boolean
+        Try
+            Using k As RegistryKey = Registry.CurrentUser.OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", False)
+                If k Is Nothing Then Return False
+                Dim v As Object = k.GetValue("AppsUseLightTheme")
+                If v Is Nothing Then Return False
+                Return Convert.ToInt32(v) = 0
+            End Using
+        Catch
+            Return False
+        End Try
+    End Function
+
+    Private Shared Function BackC() As Color
+        If Dark Then Return Color.FromArgb(32, 34, 40)
+        Return SystemColors.Control
+    End Function
+
+    Private Shared Function TextC() As Color
+        If Dark Then Return Color.FromArgb(230, 232, 238)
+        Return SystemColors.ControlText
+    End Function
+
+    Private Shared Function InputBackC() As Color
+        If Dark Then Return Color.FromArgb(24, 26, 31)
+        Return SystemColors.Window
+    End Function
+
+    Private Shared Function InputTextC() As Color
+        If Dark Then Return Color.FromArgb(230, 232, 238)
+        Return SystemColors.WindowText
+    End Function
+
+    Private Shared Function BorderC() As Color
+        Return Color.FromArgb(84, 90, 104)
+    End Function
+
+    Private Shared Function SplitC() As Color
+        If Dark Then Return Color.FromArgb(60, 64, 74)
+        Return SystemColors.Control
+    End Function
+
+    ' Applies the current theme to a window and everything in it
+    Public Shared Sub Apply(ByVal f As Form)
+        f.BackColor = BackC()
+        f.ForeColor = TextC()
+        For Each c As Control In f.Controls
+            Style(c)
+        Next
+        SetTitleBar(f)
+    End Sub
+
+    Private Shared Sub Style(ByVal c As Control)
+        If TypeOf c Is PictureBox Then
+            ' the drawing area keeps its own dark canvas in both themes
+        ElseIf TypeOf c Is Button Then
+            StyleButton(DirectCast(c, Button))
+        ElseIf TypeOf c Is CheckBox Then
+            c.BackColor = BackC()
+            c.ForeColor = TextC()
+        ElseIf TypeOf c Is TextBox Then
+            Dim t As TextBox = DirectCast(c, TextBox)
+            t.BackColor = InputBackC()
+            t.ForeColor = InputTextC()
+            If Dark Then
+                t.BorderStyle = BorderStyle.FixedSingle
+            Else
+                t.BorderStyle = BorderStyle.Fixed3D
+            End If
+            WinTheme(t)
+        ElseIf TypeOf c Is ListView Then
+            StyleList(DirectCast(c, ListView))
+        ElseIf TypeOf c Is SplitContainer Then
+            c.BackColor = SplitC()
+        Else
+            c.BackColor = BackC()
+            c.ForeColor = TextC()
+        End If
+        For Each child As Control In c.Controls
+            Style(child)
+        Next
+    End Sub
+
+    Private Shared ReadOnly ownerLists As New List(Of ListView)
+
+    ' Light theme: the normal system list. Dark theme: the program draws it, because the system
+    ' draws its grid lines in a fixed light colour and shows the selection too faintly.
+    Private Shared Sub StyleList(ByVal lv As ListView)
+        lv.BackColor = InputBackC()
+        lv.ForeColor = InputTextC()
+        WinTheme(lv)
+        lv.OwnerDraw = Dark
+        lv.GridLines = Not Dark
+        If Not ownerLists.Contains(lv) Then
+            ownerLists.Add(lv)
+            EnableDoubleBuffer(lv)
+            AttachListDrawing(lv)
+        End If
+        lv.Invalidate()
+    End Sub
+
+    Private Shared Sub EnableDoubleBuffer(ByVal c As Control)
+        Try
+            Dim pi As System.Reflection.PropertyInfo = GetType(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic Or System.Reflection.BindingFlags.Instance)
+            If pi IsNot Nothing Then pi.SetValue(c, True, Nothing)
+        Catch
+        End Try
+    End Sub
+
+    Private Shared Sub AttachListDrawing(ByVal lv As ListView)
+        Dim flags As TextFormatFlags = TextFormatFlags.VerticalCenter Or TextFormatFlags.Left Or TextFormatFlags.EndEllipsis Or TextFormatFlags.NoPrefix
+
+        AddHandler lv.DrawColumnHeader, Sub(s As Object, e As DrawListViewColumnHeaderEventArgs)
+                                            If Not Dark Then
+                                                e.DrawDefault = True
+                                                Return
+                                            End If
+                                            Using bg As New SolidBrush(Color.FromArgb(44, 47, 55))
+                                                e.Graphics.FillRectangle(bg, e.Bounds)
+                                            End Using
+                                            Using ln As New Pen(Color.FromArgb(70, 75, 88))
+                                                e.Graphics.DrawLine(ln, e.Bounds.Right - 1, e.Bounds.Top, e.Bounds.Right - 1, e.Bounds.Bottom - 1)
+                                                e.Graphics.DrawLine(ln, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right - 1, e.Bounds.Bottom - 1)
+                                            End Using
+                                            TextRenderer.DrawText(e.Graphics, e.Header.Text, lv.Font, New Rectangle(e.Bounds.X + 6, e.Bounds.Y, Math.Max(1, e.Bounds.Width - 8), e.Bounds.Height), Color.FromArgb(230, 232, 238), flags)
+                                        End Sub
+
+        AddHandler lv.DrawItem, Sub(s As Object, e As DrawListViewItemEventArgs)
+                                    If Not Dark Then e.DrawDefault = True
+                                End Sub
+
+        AddHandler lv.DrawSubItem, Sub(s As Object, e As DrawListViewSubItemEventArgs)
+                                       If Not Dark Then
+                                           e.DrawDefault = True
+                                           Return
+                                       End If
+                                       Dim rc As Rectangle = e.Bounds
+                                       If e.ColumnIndex = 0 Then rc = New Rectangle(rc.X, rc.Y, lv.Columns(0).Width, rc.Height)
+                                       Dim back As Color = Color.FromArgb(24, 26, 31)
+                                       Dim fore As Color = Color.FromArgb(230, 232, 238)
+                                       If e.Item.Selected Then
+                                           If lv.Focused Then
+                                               back = Color.FromArgb(46, 94, 158)
+                                           Else
+                                               back = Color.FromArgb(62, 72, 98)
+                                           End If
+                                           fore = Color.White
+                                       End If
+                                       Using bg As New SolidBrush(back)
+                                           e.Graphics.FillRectangle(bg, rc)
+                                       End Using
+                                       Using ln As New Pen(Color.FromArgb(52, 56, 66))
+                                           e.Graphics.DrawLine(ln, rc.Right - 1, rc.Top, rc.Right - 1, rc.Bottom - 1)
+                                           e.Graphics.DrawLine(ln, rc.Left, rc.Bottom - 1, rc.Right - 1, rc.Bottom - 1)
+                                       End Using
+                                       TextRenderer.DrawText(e.Graphics, e.SubItem.Text, lv.Font, New Rectangle(rc.X + 6, rc.Y, Math.Max(1, rc.Width - 8), rc.Height), fore, flags)
+                                   End Sub
+
+        ' the selected row changes colour with the focus
+        AddHandler lv.GotFocus, Sub(s As Object, e As EventArgs) lv.Invalidate()
+        AddHandler lv.LostFocus, Sub(s As Object, e As EventArgs) lv.Invalidate()
+    End Sub
+
+    Private Shared Sub StyleButton(ByVal b As Button)
+        If Dark Then
+            b.FlatStyle = FlatStyle.Flat
+            b.FlatAppearance.BorderSize = 1
+            b.FlatAppearance.BorderColor = BorderC()
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(66, 71, 84)
+            b.FlatAppearance.MouseDownBackColor = Color.FromArgb(78, 84, 100)
+            b.BackColor = Color.FromArgb(52, 56, 66)
+            b.ForeColor = TextC()
+        Else
+            b.FlatStyle = FlatStyle.Standard
+            b.UseVisualStyleBackColor = True
+            b.BackColor = SystemColors.Control
+            b.ForeColor = SystemColors.ControlText
+        End If
+    End Sub
+
+    ' Dark (or default) look of scroll bars and column headers
+    Private Shared Sub WinTheme(ByVal c As Control)
+        Dim go As Action = Sub()
+                               Try
+                                   If Dark Then
+                                       Native.SetWindowTheme(c.Handle, "DarkMode_Explorer", Nothing)
+                                   Else
+                                       Native.SetWindowTheme(c.Handle, Nothing, Nothing)
+                                   End If
+                               Catch
+                               End Try
+                           End Sub
+        If c.IsHandleCreated Then
+            go()
+        Else
+            AddHandler c.HandleCreated, Sub(s As Object, e As EventArgs) go()
+        End If
+    End Sub
+
+    Private Shared Sub SetTitleBar(ByVal f As Form)
+        Dim go As Action = Sub()
+                               Try
+                                   Dim v As Integer = 0
+                                   If Dark Then v = 1
+                                   If Native.DwmSetWindowAttribute(f.Handle, 20, v, 4) <> 0 Then Native.DwmSetWindowAttribute(f.Handle, 19, v, 4)
+                               Catch
+                               End Try
+                           End Sub
+        If f.IsHandleCreated Then
+            go()
+        Else
+            AddHandler f.HandleCreated, Sub(s As Object, e As EventArgs) go()
+        End If
+    End Sub
+
+    ' Tool tips are drawn by hand in the dark theme
+    Public Shared Sub StyleToolTip(ByVal tt As ToolTip)
+        tt.OwnerDraw = Dark
+        If styledTips.Contains(tt) Then Return
+        styledTips.Add(tt)
+        AddHandler tt.Popup, Sub(s As Object, e As PopupEventArgs)
+                                 If Not Dark OrElse e.AssociatedControl Is Nothing Then Return
+                                 Dim sz As Size = TextRenderer.MeasureText(tt.GetToolTip(e.AssociatedControl), SystemFonts.StatusFont)
+                                 e.ToolTipSize = New Size(sz.Width + 14, sz.Height + 10)
+                             End Sub
+        AddHandler tt.Draw, Sub(s As Object, e As DrawToolTipEventArgs)
+                                Using bg As New SolidBrush(Color.FromArgb(52, 56, 66))
+                                    e.Graphics.FillRectangle(bg, e.Bounds)
+                                End Using
+                                Using pen As New Pen(BorderC())
+                                    e.Graphics.DrawRectangle(pen, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1)
+                                End Using
+                                TextRenderer.DrawText(e.Graphics, e.ToolTipText, SystemFonts.StatusFont, New Point(7, 5), Color.FromArgb(230, 232, 238))
+                            End Sub
+    End Sub
+End Class
+
 Friend NotInheritable Class ErrorLog
     Public Shared ReadOnly LogPath As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory.TrimEnd("\"c), "DesktopIconPositions.log")
 
@@ -345,8 +931,93 @@ Friend NotInheritable Class ErrorLog
     End Sub
 End Class
 
+' The program is "system DPI aware". If the display scale is changed without signing out, the normal
+' screen APIs then report virtualized values. The measurement therefore runs in a temporary
+' per-monitor-aware context, which gives the real pixel size and the real scale of the primary screen.
+Friend NotInheritable Class ScreenInfo
+    Public Shared Sub Read(ByRef pixelsW As Integer, ByRef pixelsH As Integer, ByRef dpi As Integer)
+        Dim b As Rectangle = Screen.PrimaryScreen.Bounds
+        pixelsW = b.Width
+        pixelsH = b.Height
+        dpi = 96
+        Try
+            Using g As Graphics = Graphics.FromHwnd(IntPtr.Zero)
+                dpi = CInt(Math.Round(g.DpiX))
+            End Using
+        Catch
+        End Try
+        Dim prev As IntPtr = IntPtr.Zero
+        Try
+            prev = Native.SetThreadDpiAwarenessContext(New IntPtr(-4))    ' PER_MONITOR_AWARE_V2
+            If prev <> IntPtr.Zero Then
+                Dim w As Integer = Native.GetSystemMetrics(0)               ' SM_CXSCREEN
+                Dim h As Integer = Native.GetSystemMetrics(1)               ' SM_CYSCREEN
+                If w > 0 AndAlso h > 0 Then
+                    pixelsW = w
+                    pixelsH = h
+                End If
+                Dim mon As IntPtr = Native.MonitorFromWindow(IntPtr.Zero, 1UI)   ' MONITOR_DEFAULTTOPRIMARY
+                Dim dx As UInteger = 0UI
+                Dim dy As UInteger = 0UI
+                If mon <> IntPtr.Zero AndAlso Native.GetDpiForMonitor(mon, 0, dx, dy) = 0 AndAlso dx > 0UI Then dpi = CInt(dx)
+            End If
+        Catch
+            ' older Windows: the normal values are kept
+        Finally
+            If prev <> IntPtr.Zero Then
+                Try
+                    Native.SetThreadDpiAwarenessContext(prev)
+                Catch
+                End Try
+            End If
+        End Try
+    End Sub
+
+    Public Shared Function DpiNow() As Integer
+        Dim w As Integer = 0
+        Dim h As Integer = 0
+        Dim d As Integer = 96
+        Read(w, h, d)
+        Return d
+    End Function
+
+    ' Work area (screen without the taskbar) of the primary screen, in real pixels
+    Public Shared Function WorkAreaNow() As Rectangle
+        Dim wa As Rectangle = Screen.PrimaryScreen.WorkingArea
+        Dim prev As IntPtr = IntPtr.Zero
+        Try
+            prev = Native.SetThreadDpiAwarenessContext(New IntPtr(-4))
+            If prev <> IntPtr.Zero Then
+                Dim rc As RECTI
+                If Native.SystemParametersInfo(48, 0, rc, 0) <> 0 Then      ' SPI_GETWORKAREA
+                    wa = New Rectangle(rc.x0, rc.y0, rc.x1 - rc.x0, rc.y1 - rc.y0)
+                End If
+            End If
+        Catch
+        Finally
+            If prev <> IntPtr.Zero Then
+                Try
+                    Native.SetThreadDpiAwarenessContext(prev)
+                Catch
+                End Try
+            End If
+        End Try
+        Return wa
+    End Function
+
+    Public Shared Function Percent(ByVal dpi As Integer) As Integer
+        Return CInt(Math.Round(dpi * 100.0 / 96.0))
+    End Function
+
+    ' "2560x1440 @ 125%" (or just the size when the scale is unknown, as in old backups)
+    Public Shared Function ResText(ByVal res As String, ByVal dpi As Integer) As String
+        If dpi > 0 Then Return res & " @ " & Percent(dpi).ToString() & "%"
+        Return res
+    End Function
+End Class
+
 Friend NotInheritable Class AppInfo
-    Public Const Version As String = "1.2"
+    Public Const Version As String = "1.9"
 
     ' The icon embedded in the .exe (used for the window and the taskbar)
     Public Shared Function WindowIcon() As Icon
@@ -366,8 +1037,15 @@ Friend NotInheritable Class Store
     Public Shared LastSavedCount As Integer = 0
 
     Public Shared Function ScreenText() As String
-        Dim b As Rectangle = Screen.PrimaryScreen.Bounds
-        Return b.Width.ToString() & "x" & b.Height.ToString()
+        Dim w As Integer = 0
+        Dim h As Integer = 0
+        Dim d As Integer = 96
+        ScreenInfo.Read(w, h, d)
+        Return w.ToString() & "x" & h.ToString()
+    End Function
+
+    Public Shared Function DpiNow() As Integer
+        Return ScreenInfo.DpiNow()
     End Function
 
     Public Shared Function ListBackups(ByVal pattern As String) As List(Of FileInfo)
@@ -387,6 +1065,16 @@ Friend NotInheritable Class Store
         Dim res As String = Json.GetStr(d, "Screen")
         If Not String.IsNullOrEmpty(res) Then b.Res = res
         b.Created = Json.GetStr(d, "Created")
+        b.Dpi = Json.GetInt(d, "Dpi")
+        If d.ContainsKey("Work") Then
+            Dim wd As Dictionary(Of String, Object) = TryCast(d("Work"), Dictionary(Of String, Object))
+            If wd IsNot Nothing Then
+                b.WorkX = Json.GetInt(wd, "X")
+                b.WorkY = Json.GetInt(wd, "Y")
+                b.WorkW = Json.GetInt(wd, "W")
+                b.WorkH = Json.GetInt(wd, "H")
+            End If
+        End If
         If d.ContainsKey("Icons") Then
             Dim arr As System.Collections.IEnumerable = TryCast(d("Icons"), System.Collections.IEnumerable)
             If arr IsNot Nothing Then
@@ -395,6 +1083,7 @@ Friend NotInheritable Class Store
                     If e IsNot Nothing Then
                         Dim ic As New IconInfo()
                         ic.Name = Json.GetStr(e, "Name")
+                        ic.Path = Json.GetStr(e, "Path")
                         ic.X = Json.GetInt(e, "X")
                         ic.Y = Json.GetInt(e, "Y")
                         If ic.Name IsNot Nothing Then b.Icons.Add(ic)
@@ -424,7 +1113,7 @@ Friend NotInheritable Class Store
     ' a manual backup refreshes every picture, so fixes to shortcuts and thumbnails are picked up.
     Public Shared Function SaveBackup(ByVal prefix As String, Optional ByVal refreshIcons As Boolean = True, Optional ByVal preloaded As List(Of IconInfo) = Nothing) As String
         Dim icons As List(Of IconInfo) = preloaded
-        If icons Is Nothing Then icons = DeskIcons.GetIcons(True)
+        If icons Is Nothing Then icons = DeskIcons.GetIcons()
         If icons.Count = 0 Then Throw New Exception(Loc.T("noIcons"))
         LastSavedCount = icons.Count
         DeskIcons.ApplyShellIcons(icons, Not refreshIcons)
@@ -434,16 +1123,29 @@ Friend NotInheritable Class Store
         For Each ic As IconInfo In icons
             Dim e As New Dictionary(Of String, Object)
             e("Name") = ic.Name
+            If Not String.IsNullOrEmpty(ic.Path) Then e("Path") = PathKeys.Normalize(ic.Path)
             e("X") = ic.X
             e("Y") = ic.Y
             items.Add(e)
         Next
         Dim o As New Dictionary(Of String, Object)
         o("Created") = DateTime.Now.ToString("s")
-        o("Screen") = ScreenText()
+        Dim sw As Integer = 0
+        Dim sh As Integer = 0
+        Dim sd As Integer = 96
+        ScreenInfo.Read(sw, sh, sd)
+        o("Screen") = sw.ToString() & "x" & sh.ToString()
+        o("Dpi") = sd
+        Dim wa As Rectangle = ScreenInfo.WorkAreaNow()
+        Dim wk As New Dictionary(Of String, Object)
+        wk("X") = wa.X
+        wk("Y") = wa.Y
+        wk("W") = wa.Width
+        wk("H") = wa.Height
+        o("Work") = wk
         o("Icons") = items
         Try
-            Dim lay As LayoutInfo = DeskIcons.GetLayout()
+            Dim lay As LayoutInfo = DeskIcons.GetLayout(icons)
             If lay IsNot Nothing Then
                 Dim ld As New Dictionary(Of String, Object)
                 ld("CellW") = lay.CellW
@@ -473,10 +1175,14 @@ Friend NotInheritable Class AppSettings
     Public Shared Maximized As Boolean = False
     Public Shared Splitter As Integer = 0
     Public Shared ShowDiff As Boolean = True
+    Public Shared ThemeMode As String = "auto"
+    Public Shared AdaptPositions As Boolean = True
 
     Public Shared Sub Load()
-        If System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName = "el" Then
-            Loc.Lang = "el"
+        Loc.LoadExternal()
+        Dim cul As String = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant()
+        If Loc.Has(cul) Then
+            Loc.Lang = cul
         Else
             Loc.Lang = "en"
         End If
@@ -485,7 +1191,7 @@ Friend NotInheritable Class AppSettings
             Dim d As Dictionary(Of String, Object) = Json.ReadObject(Store.SettingsPath)
             If d Is Nothing Then Return
             Dim l As String = Json.GetStr(d, "Lang")
-            If l = "en" OrElse l = "el" Then Loc.Lang = l
+            If Loc.Has(l) Then Loc.Lang = l
             If d.ContainsKey("ShowDiff") AndAlso d("ShowDiff") IsNot Nothing Then ShowDiff = Convert.ToBoolean(d("ShowDiff"))
             If d.ContainsKey("Maximized") AndAlso d("Maximized") IsNot Nothing Then Maximized = Convert.ToBoolean(d("Maximized"))
             Dim w As Integer = Json.GetInt(d, "Width")
@@ -494,6 +1200,9 @@ Friend NotInheritable Class AppSettings
                 SavedBounds = New Rectangle(Json.GetInt(d, "Left"), Json.GetInt(d, "Top"), w, h)
                 HasBounds = True
             End If
+            Dim tm As String = Json.GetStr(d, "Theme")
+            If tm = "dark" OrElse tm = "light" OrElse tm = "auto" Then ThemeMode = tm
+            If d.ContainsKey("Adapt") AndAlso d("Adapt") IsNot Nothing Then AdaptPositions = Convert.ToBoolean(d("Adapt"))
             Splitter = Json.GetInt(d, "Splitter")
         Catch ex As Exception
             ErrorLog.Write("settings.json could not be read", ex)
@@ -584,177 +1293,197 @@ Friend NotInheritable Class IconCache
 End Class
 
 ' =====================================================================
-'  Desktop icon access (Explorer's SysListView32)
+'  Desktop access through the desktop's own IFolderView (no memory of Explorer is touched)
 ' =====================================================================
-Friend NotInheritable Class DeskIcons
-    Private Const LVM_GETITEMCOUNT As Integer = &H1004
-    Private Const LVM_SETITEMPOSITION As Integer = &H100F
-    Private Const LVM_GETITEMPOSITION As Integer = &H1010
-    Private Const LVM_GETITEMTEXTW As Integer = &H1073
-    Private Const LVM_GETITEMW As Integer = &H104B
-    Private Const LVM_GETVIEW As Integer = &H108F
-    Private Const LVM_GETITEMSPACING As Integer = &H1033
-    Private Const LVM_GETITEMRECT As Integer = &H100E
+Friend NotInheritable Class FolderViewEngine
+    Private Shared failLogged As Boolean = False
 
-    Private Shared Function FindListView() As IntPtr
-        Dim def As IntPtr = Native.FindWindowEx(Native.FindWindow("Progman", Nothing), IntPtr.Zero, "SHELLDLL_DefView", Nothing)
-        If def = IntPtr.Zero Then
-            Dim w As IntPtr = IntPtr.Zero
-            Do
-                w = Native.FindWindowEx(IntPtr.Zero, w, "WorkerW", Nothing)
-                If w = IntPtr.Zero Then Exit Do
-                def = Native.FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", Nothing)
-                If def <> IntPtr.Zero Then Exit Do
-            Loop
-        End If
-        If def = IntPtr.Zero Then Throw New Exception(Loc.T("errNoList"))
-        Dim lv As IntPtr = Native.FindWindowEx(def, IntPtr.Zero, "SysListView32", Nothing)
-        If lv = IntPtr.Zero Then Throw New Exception(Loc.T("errNoLv"))
-        Return lv
+    Private Shared Function OpenView() As Object
+        Try
+            Return OpenViewCore()
+        Catch ex As Exception
+            If Not failLogged Then
+                failLogged = True
+                ErrorLog.Write("The desktop view could not be opened", ex)
+            End If
+            Throw New Exception(Loc.T("errDesktop"), ex)
+        End Try
+    End Function
+
+    ' Desktop window -> IShellBrowser -> active IShellView (which is also the IFolderView)
+    Private Shared Function OpenViewCore() As Object
+        Dim shell As Object = CreateObject("Shell.Application")
+        Dim wins As Object = shell.Windows()
+        Dim loc As Object = 0                 ' CSIDL_DESKTOP
+        Dim empty As Object = Nothing
+        Dim hwnd As Integer = 0
+        Dim disp As Object = wins.FindWindowSW(loc, empty, 8, hwnd, 1)   ' SWC_DESKTOP, SWFO_NEEDDISPATCH
+        If disp Is Nothing Then Throw New Exception("The desktop window was not found.")
+        Dim sp As IServiceProviderCom = DirectCast(disp, IServiceProviderCom)
+        Dim sid As New Guid("4C96BE40-915C-11CF-99D3-00AA004AE837")     ' SID_STopLevelBrowser
+        Dim iid As New Guid("000214E2-0000-0000-C000-000000000046")     ' IID_IShellBrowser
+        Dim sbObj As Object = Nothing
+        If sp.QueryService(sid, iid, sbObj) <> 0 OrElse sbObj Is Nothing Then Throw New Exception("The desktop browser was not found.")
+        Dim sb As IShellBrowserCom = DirectCast(sbObj, IShellBrowserCom)
+        Dim svObj As Object = Nothing
+        If sb.QueryActiveShellView(svObj) <> 0 OrElse svObj Is Nothing Then Throw New Exception("The desktop view was not found.")
+        Return svObj
+    End Function
+
+    Private Shared Function PidlName(ByVal pidl As IntPtr, ByVal sigdn As Integer) As String
+        Dim p As IntPtr = IntPtr.Zero
+        If Native.SHGetNameFromIDList(pidl, sigdn, p) <> 0 OrElse p = IntPtr.Zero Then Return Nothing
+        Try
+            Return Marshal.PtrToStringUni(p)
+        Finally
+            Native.CoTaskMemFree(p)
+        End Try
+    End Function
+
+    ' keepPidls = True keeps the item identifiers (needed for moving); the caller must free them
+    Private Shared Function Enumerate(ByVal fv As IFolderViewCom, ByVal keepPidls As Boolean) As List(Of IconInfo)
+        Dim count As Integer = 0
+        If fv.ItemCount(2UI, count) <> 0 Then Throw New Exception("The number of desktop items could not be read.")   ' SVGIO_ALLVIEW
+        Dim result As New List(Of IconInfo)
+        For i As Integer = 0 To count - 1
+            Dim pidl As IntPtr = IntPtr.Zero
+            If fv.Item(i, pidl) = 0 AndAlso pidl <> IntPtr.Zero Then
+                Dim keep As Boolean = False
+                Try
+                    Dim pt As POINTI
+                    If fv.GetItemPosition(pidl, pt) = 0 Then
+                        Dim ic As New IconInfo()
+                        ic.Name = PidlName(pidl, 0)                 ' SIGDN_NORMALDISPLAY: the text under the icon
+                        ic.Path = PidlName(pidl, &H80028000)        ' SIGDN_DESKTOPABSOLUTEPARSING: the real path / ::{CLSID}
+                        If ic.Name Is Nothing Then ic.Name = If(ic.Path, "?")
+                        ic.X = pt.x
+                        ic.Y = pt.y
+                        If keepPidls Then
+                            ic.Pidl = pidl
+                            keep = True
+                        End If
+                        result.Add(ic)
+                    End If
+                Finally
+                    If Not keep Then Native.CoTaskMemFree(pidl)
+                End Try
+            End If
+        Next
+        Return result
+    End Function
+
+    Public Shared Function GetIcons() As List(Of IconInfo)
+        Dim fv As IFolderViewCom = DirectCast(OpenView(), IFolderViewCom)
+        Return Enumerate(fv, False)
     End Function
 
     Public Shared Function AutoArrangeOn() As Boolean
-        Return (Native.GetWindowLong(FindListView(), -16) And &H100) <> 0
+        Dim fv As IFolderViewCom = DirectCast(OpenView(), IFolderViewCom)
+        Return fv.GetAutoArrange() = 0       ' S_OK = on, S_FALSE = off
     End Function
 
-    Private Shared Function IconToPng(ByVal himl As IntPtr, ByVal idx As Integer) As String
-        Dim h As IntPtr = Native.ImageList_GetIcon(himl, idx, 0)
-        If h = IntPtr.Zero Then Return Nothing
-        Dim result As String = Nothing
+    ' Moves every icon that exists both in the backup and on the desktop; returns how many were moved
+    Public Shared Function SetIcons(ByVal saved As List(Of IconInfo)) As Integer
+        Dim fv As IFolderViewCom = DirectCast(OpenView(), IFolderViewCom)
+        Dim cur As List(Of IconInfo) = Enumerate(fv, True)
         Try
-            Using ic As Icon = Icon.FromHandle(h)
-                Using bmp As Bitmap = ic.ToBitmap()
-                    Using ms As New MemoryStream()
-                        bmp.Save(ms, ImageFormat.Png)
-                        result = Convert.ToBase64String(ms.ToArray())
-                    End Using
-                End Using
-            End Using
-        Catch
-            result = Nothing
+            IconKeys.Assign(cur)
+            Dim idx As New CurIndex()
+            idx.Build(cur)
+            Dim pidls As New List(Of IntPtr)
+            Dim pts As New List(Of POINTI)
+            For Each s As IconInfo In saved
+                Dim c As IconInfo = idx.Find(s)
+                If c IsNot Nothing Then
+                    Dim p As POINTI
+                    p.x = s.X
+                    p.y = s.Y
+                    pidls.Add(c.Pidl)
+                    pts.Add(p)
+                End If
+            Next
+            If pidls.Count = 0 Then Return 0
+            Dim hr As Integer = fv.SelectAndPositionItems(CUInt(pidls.Count), pidls.ToArray(), pts.ToArray(), &H80UI)   ' SVSI_POSITIONITEM
+            If hr <> 0 Then Throw New Exception("SelectAndPositionItems failed (0x" & hr.ToString("X8") & ").")
+            Return pidls.Count
         Finally
-            Native.DestroyIcon(h)
+            For Each ci As IconInfo In cur
+                If ci.Pidl <> IntPtr.Zero Then Native.CoTaskMemFree(ci.Pidl)
+            Next
         End Try
-        Return result
     End Function
 
-    Private Shared Function ItemRect(ByVal lv As IntPtr, ByVal proc As IntPtr, ByVal addr As Long, ByVal code As Integer) As Integer()
-        Dim rc(15) As Byte
-        BitConverter.GetBytes(code).CopyTo(rc, 0)
-        Dim rd As IntPtr = IntPtr.Zero
-        Native.WriteProcessMemory(proc, New IntPtr(addr), rc, 16, rd)
-        If Native.SendMessage(lv, LVM_GETITEMRECT, IntPtr.Zero, New IntPtr(addr)) = IntPtr.Zero Then Return Nothing
-        Native.ReadProcessMemory(proc, New IntPtr(addr), rc, 16, rd)
-        Return New Integer() {BitConverter.ToInt32(rc, 0), BitConverter.ToInt32(rc, 4), BitConverter.ToInt32(rc, 8), BitConverter.ToInt32(rc, 12)}
+    Private Shared Function DpiScale() As Double
+        Return ScreenInfo.DpiNow() / 96.0
     End Function
 
-    ' Exact cell size, icon size and offsets of the desktop grid, so the preview can match it
-    Public Shared Function GetLayout() As LayoutInfo
-        If IntPtr.Size <> 8 Then Return Nothing
-        Dim lv As IntPtr = FindListView()
-        Dim count As Integer = Native.SendMessage(lv, LVM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero).ToInt32()
-        If count <= 0 Then Return Nothing
-        Dim view As Integer = Native.SendMessage(lv, LVM_GETVIEW, IntPtr.Zero, IntPtr.Zero).ToInt32()
-        Dim small As Integer = 0
-        If view = 2 Then small = 1
-        Dim sp As Long = Native.SendMessage(lv, LVM_GETITEMSPACING, New IntPtr(small), IntPtr.Zero).ToInt64()
+    ' Smallest distance between two different positions (a column or row of the grid); the fallback when unknown
+    Private Shared Function PitchOf(ByVal vals As IEnumerable(Of Integer), ByVal fallback As Integer) As Integer
+        Dim v As List(Of Integer) = vals.Distinct().OrderBy(Function(x) x).ToList()
+        Dim best As Integer = Integer.MaxValue
+        For i As Integer = 1 To v.Count - 1
+            Dim d As Integer = v(i) - v(i - 1)
+            If d >= 40 AndAlso d < best Then best = d
+        Next
+        If best = Integer.MaxValue Then Return fallback
+        If fallback > 0 Then Return Math.Min(best, fallback)
+        Return best
+    End Function
+
+    ' Geometry of the desktop grid, for the preview: icon size from IFolderView2, grid pitch from the
+    ' icon positions, and typical Explorer margins for the rest. Returns Nothing when it cannot be worked out.
+    Public Shared Function GetLayout(ByVal icons As List(Of IconInfo)) As LayoutInfo
+        Dim fv2 As IFolderView2Com = DirectCast(OpenView(), IFolderView2Com)
+        Dim mode As Integer = 0
+        Dim sizeRaw As Integer = 0
+        If fv2.GetViewModeAndIconSize(mode, sizeRaw) <> 0 OrElse sizeRaw <= 0 Then Return Nothing
+        Dim sp As POINTI
+        Dim spX As Integer = 0
+        Dim spY As Integer = 0
+        If fv2.GetSpacing(sp) = 0 Then
+            spX = sp.x
+            spY = sp.y
+        End If
+        Dim dpi As Double = DpiScale()
+        Dim cx As Integer = PitchOf(icons.Select(Function(i) i.X), spX)
+        Dim cy As Integer = PitchOf(icons.Select(Function(i) i.Y), spY)
+        If cx <= 0 OrElse cy <= 0 Then Return Nothing
+        ' the size may be given in logical units (48) or already in pixels (60): pick the one that fits the grid
+        Dim sz As Integer = CInt(Math.Round(sizeRaw * dpi))
+        If sz > cx * 0.8 Then sz = sizeRaw
         Dim lay As New LayoutInfo()
-        lay.CellW = CInt(sp And 65535L)
-        lay.CellH = CInt((sp >> 16) And 65535L)
-
-        Dim pid As UInteger = 0
-        Native.GetWindowThreadProcessId(lv, pid)
-        Dim proc As IntPtr = Native.OpenProcess(&H8UI Or &H10UI Or &H20UI, False, pid)
-        If proc = IntPtr.Zero Then Return Nothing
-        Dim mem As IntPtr = Native.VirtualAllocEx(proc, IntPtr.Zero, New UIntPtr(4096UL), &H3000UI, &H4UI)
-        Try
-            Dim b As Long = mem.ToInt64()
-            Dim rd As IntPtr = IntPtr.Zero
-            Native.SendMessage(lv, LVM_GETITEMPOSITION, IntPtr.Zero, mem)
-            Dim pb(7) As Byte
-            Native.ReadProcessMemory(proc, mem, pb, 8, rd)
-            Dim px As Integer = BitConverter.ToInt32(pb, 0)
-            Dim py As Integer = BitConverter.ToInt32(pb, 4)
-            Dim ir As Integer() = ItemRect(lv, proc, b + 64L, 1)
-            Dim lr As Integer() = ItemRect(lv, proc, b + 64L, 2)
-            If ir IsNot Nothing Then
-                lay.IconW = ir(2) - ir(0)
-                lay.IconH = ir(3) - ir(1)
-                lay.IconDX = ir(0) - px
-                lay.IconDY = ir(1) - py
-            End If
-            If lr IsNot Nothing Then lay.LabelDY = lr(1) - py
-        Finally
-            Native.VirtualFreeEx(proc, mem, UIntPtr.Zero, &H8000UI)
-            Native.CloseHandle(proc)
-        End Try
-        If lay.CellW <= 0 OrElse lay.CellH <= 0 OrElse lay.IconW <= 0 OrElse lay.IconH <= 0 Then Return Nothing
-        If lay.LabelDY <= 0 Then lay.LabelDY = lay.IconDY + lay.IconH + 1
+        lay.CellW = cx
+        lay.CellH = cy
+        lay.IconW = sz
+        lay.IconH = sz
+        lay.IconDX = (cx - sz) \ 2
+        lay.IconDY = CInt(Math.Round(8 * dpi))
+        lay.LabelDY = lay.IconDY + sz + CInt(Math.Round(4 * dpi))
         Return lay
     End Function
+End Class
 
-    Public Shared Function GetIcons(ByVal withIcons As Boolean) As List(Of IconInfo)
-        If IntPtr.Size <> 8 Then Throw New Exception(Loc.T("err64"))
-        Dim lv As IntPtr = FindListView()
-        Dim pid As UInteger = 0
-        Native.GetWindowThreadProcessId(lv, pid)
-        Dim proc As IntPtr = Native.OpenProcess(&H8UI Or &H10UI Or &H20UI, False, pid)
-        If proc = IntPtr.Zero Then Throw New Exception(Loc.T("errProc"))
-        Dim mem As IntPtr = Native.VirtualAllocEx(proc, IntPtr.Zero, New UIntPtr(4096UL), &H3000UI, &H4UI)
+' =====================================================================
+'  Desktop icons: entry points, and the pictures shown in the preview
+' =====================================================================
+Friend NotInheritable Class DeskIcons
+    Public Shared Function AutoArrangeOn() As Boolean
+        Return FolderViewEngine.AutoArrangeOn()
+    End Function
 
-        Dim result As New List(Of IconInfo)
-        Try
-            Dim count As Integer = Native.SendMessage(lv, LVM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero).ToInt32()
-            Dim b As Long = mem.ToInt64()
-            Dim rd As IntPtr = IntPtr.Zero
-            For i As Integer = 0 To count - 1
-                ' Position
-                Native.SendMessage(lv, LVM_GETITEMPOSITION, New IntPtr(i), mem)
-                Dim pb(7) As Byte
-                Native.ReadProcessMemory(proc, mem, pb, 8, rd)
+    Public Shared Function GetIcons() As List(Of IconInfo)
+        Dim r As List(Of IconInfo) = FolderViewEngine.GetIcons()
+        IconKeys.Assign(r)
+        Return r
+    End Function
 
-                ' Name (LVITEM x64 at mem+64, text buffer at mem+256)
-                Dim lvi(127) As Byte
-                BitConverter.GetBytes(1).CopyTo(lvi, 0)
-                BitConverter.GetBytes(i).CopyTo(lvi, 4)
-                BitConverter.GetBytes(b + 256L).CopyTo(lvi, 24)
-                BitConverter.GetBytes(260).CopyTo(lvi, 32)
-                Native.WriteProcessMemory(proc, New IntPtr(b + 64L), lvi, lvi.Length, rd)
-                Native.SendMessage(lv, LVM_GETITEMTEXTW, New IntPtr(i), New IntPtr(b + 64L))
-                Dim tb(519) As Byte
-                Native.ReadProcessMemory(proc, New IntPtr(b + 256L), tb, 520, rd)
-                Dim nm As String = Encoding.Unicode.GetString(tb)
-                Dim z As Integer = nm.IndexOf(ChrW(0))
-                If z >= 0 Then nm = nm.Substring(0, z)
+    ' Returns how many icons were moved
+    Public Shared Function SetIcons(ByVal saved As List(Of IconInfo)) As Integer
+        Return FolderViewEngine.SetIcons(saved)
+    End Function
 
-                Dim ic As New IconInfo()
-                ic.Name = nm
-                ic.X = BitConverter.ToInt32(pb, 0)
-                ic.Y = BitConverter.ToInt32(pb, 4)
-
-                If withIcons Then
-                    Try
-                        Dim l2(127) As Byte
-                        BitConverter.GetBytes(2).CopyTo(l2, 0)
-                        BitConverter.GetBytes(i).CopyTo(l2, 4)
-                        Native.WriteProcessMemory(proc, New IntPtr(b + 64L), l2, l2.Length, rd)
-                        If Native.SendMessage(lv, LVM_GETITEMW, IntPtr.Zero, New IntPtr(b + 64L)) <> IntPtr.Zero Then
-                            Dim r2(127) As Byte
-                            Native.ReadProcessMemory(proc, New IntPtr(b + 64L), r2, 128, rd)
-                            Dim img As Integer = BitConverter.ToInt32(r2, 36)
-                            ic.ImgIdx = img   ' only the index: the picture is made later, and only if it is needed
-                        End If
-                    Catch
-                    End Try
-                End If
-                result.Add(ic)
-            Next
-        Finally
-            Native.VirtualFreeEx(proc, mem, UIntPtr.Zero, &H8000UI)
-            Native.CloseHandle(proc)
-        End Try
-        IconKeys.Assign(result)
-        Return result
+    Public Shared Function GetLayout(ByVal icons As List(Of IconInfo)) As LayoutInfo
+        Return FolderViewEngine.GetLayout(icons)
     End Function
 
     Private Shared Function IconBitmap(ByVal himl As IntPtr, ByVal idx As Integer, ByVal flags As Integer) As Bitmap
@@ -963,32 +1692,13 @@ Friend NotInheritable Class DeskIcons
         Next
         If todo.Count = 0 Then Return
 
-        Dim map As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
-        Try
-            Dim shell As Object = CreateObject("Shell.Application")
-            Dim folder As Object = shell.NameSpace(0)
-            Dim seenShell As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-            For Each it As Object In folder.Items()
-                Dim n As String = Convert.ToString(it.Name)
-                Dim occ As Integer = 0
-                seenShell.TryGetValue(n, occ)
-                occ += 1
-                seenShell(n) = occ
-                Dim k As String = n
-                If occ > 1 Then k = n & "|" & occ.ToString()
-                If Not map.ContainsKey(k) Then map(k) = Convert.ToString(it.Path)
-            Next
-        Catch ex As Exception
-            ErrorLog.Write("The desktop items could not be listed", ex)
-        End Try
-
         Dim himl As IntPtr = IntPtr.Zero
         Try
             Dim iid As New Guid("46EB5926-582E-4017-9FDF-E8998DAA0950")
             If Native.SHGetImageList(2, iid, himl) <> 0 Then Return
             For Each ic As IconInfo In todo
-                Dim target As String = Nothing
-                If Not map.TryGetValue(ic.Key, target) Then
+                Dim target As String = ic.Path
+                If String.IsNullOrEmpty(target) Then
                     LastNotes.Add(ic.Name & " (no path)")
                 Else
                     Try
@@ -1022,11 +1732,6 @@ Friend NotInheritable Class DeskIcons
                     End Try
                 End If
             Next
-
-            ' Last resort: the picture the desktop list itself reports for the icons the shell could not give
-            For Each ic As IconInfo In todo
-                If ic.Png Is Nothing AndAlso ic.ImgIdx >= 0 Then ic.Png = IconToPng(himl, ic.ImgIdx)
-            Next
         Catch ex As Exception
             ErrorLog.Write("Icon pictures could not be read", ex)
         Finally
@@ -1039,38 +1744,18 @@ Friend NotInheritable Class DeskIcons
         End Try
     End Sub
 
-    ' Returns how many icons were moved
-    Public Shared Function SetIcons(ByVal saved As List(Of IconInfo)) As Integer
-        Dim cur As List(Of IconInfo) = GetIcons(False)
-        Dim lv As IntPtr = FindListView()
-        Dim idx As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-        For k As Integer = 0 To cur.Count - 1
-            If Not idx.ContainsKey(cur(k).Key) Then idx(cur(k).Key) = k
-        Next
-        Dim moved As Integer = 0
-        For Each s As IconInfo In saved
-            Dim pos As Integer = 0
-            If idx.TryGetValue(s.Key, pos) Then
-                Dim lp As Integer = ((s.Y And &HFFFF) << 16) Or (s.X And &HFFFF)
-                Native.SendMessage(lv, LVM_SETITEMPOSITION, New IntPtr(pos), New IntPtr(lp))
-                moved += 1
-            End If
-        Next
-        Return moved
-    End Function
 End Class
 
 ' =====================================================================
 '  Comparison between a backup and the current desktop
 ' =====================================================================
 Friend NotInheritable Class Diff
-    Public Shared Function CurrentMap() As Dictionary(Of String, IconInfo)
+    Public Shared Function CurrentMap() As CurIndex
         Try
-            Dim m As New Dictionary(Of String, IconInfo)(StringComparer.OrdinalIgnoreCase)
-            For Each c As IconInfo In DeskIcons.GetIcons(False)
-                If Not m.ContainsKey(c.Key) Then m(c.Key) = c
-            Next
-            If m.Count = 0 Then Return Nothing
+            Dim icons As List(Of IconInfo) = DeskIcons.GetIcons()
+            If icons.Count = 0 Then Return Nothing
+            Dim m As New CurIndex()
+            m.Build(icons)
             Return m
         Catch
             Return Nothing
@@ -1078,14 +1763,14 @@ Friend NotInheritable Class Diff
     End Function
 
     ' 0 = same, 1 = moved, 2 = not on the desktop now
-    Public Shared Function StateOf(ByVal ic As IconInfo, ByVal cur As Dictionary(Of String, IconInfo)) As Integer
-        Dim c As IconInfo = Nothing
-        If Not cur.TryGetValue(ic.Key, c) Then Return 2
+    Public Shared Function StateOf(ByVal ic As IconInfo, ByVal cur As CurIndex) As Integer
+        Dim c As IconInfo = cur.Find(ic)
+        If c Is Nothing Then Return 2
         If c.X <> ic.X OrElse c.Y <> ic.Y Then Return 1
         Return 0
     End Function
 
-    Public Shared Function Compute(ByVal data As BackupData, ByVal cur As Dictionary(Of String, IconInfo)) As DiffStats
+    Public Shared Function Compute(ByVal data As BackupData, ByVal cur As CurIndex) As DiffStats
         Dim s As New DiffStats()
         For Each ic As IconInfo In data.Icons
             Select Case StateOf(ic, cur)
@@ -1098,6 +1783,233 @@ Friend NotInheritable Class Diff
             End Select
         Next
         Return s
+    End Function
+End Class
+
+' =====================================================================
+'  Adapting a backup to a different resolution or scale
+' =====================================================================
+' Icons sit on a grid. When the screen or the scale differs, an icon is not put at the same pixel but in
+' the cell of the new grid that has the same distance from the nearest edge of the work area, so icons
+' that were in the right-hand or bottom part stay there. Two icons never share a cell.
+Friend NotInheritable Class Adapter
+    Private Class Axis
+        Public Origin As Double
+        Public Pitch As Double
+        Public K0 As Integer
+        Public N As Integer
+
+        Public Sub New(ByVal start As Double, ByVal size As Double, ByVal pitchValue As Double, ByVal originValue As Double)
+            Pitch = pitchValue
+            Origin = originValue
+            K0 = CInt(Math.Ceiling((start - originValue) / pitchValue - 0.01))
+            Dim kEnd As Integer = CInt(Math.Floor((start + size - originValue) / pitchValue + 0.01))
+            N = Math.Max(1, kEnd - K0)
+        End Sub
+
+        Public Function IndexOf(ByVal pos As Double) As Integer
+            Dim k As Integer = CInt(Math.Round((pos - Origin) / Pitch))
+            Return Math.Max(0, Math.Min(N - 1, k - K0))
+        End Function
+
+        Public Function PosOf(ByVal idx As Integer) As Integer
+            Return CInt(Math.Round(Origin + (K0 + idx) * Pitch))
+        End Function
+    End Class
+
+    Private Shared Function ParseRes(ByVal res As String, ByRef w As Integer, ByRef h As Integer) As Boolean
+        Dim m As System.Text.RegularExpressions.Match = System.Text.RegularExpressions.Regex.Match(If(res, ""), "^(\d+)x(\d+)$")
+        If Not m.Success Then Return False
+        w = CInt(m.Groups(1).Value)
+        h = CInt(m.Groups(2).Value)
+        Return True
+    End Function
+
+    ' smallest distance between two different positions, or the fallback when there is only one column/row
+    Private Shared Function PitchFrom(ByVal vals As IEnumerable(Of Integer), ByVal fallback As Double) As Double
+        Dim v As List(Of Integer) = vals.Distinct().OrderBy(Function(x) x).ToList()
+        Dim best As Double = Double.MaxValue
+        For i As Integer = 1 To v.Count - 1
+            Dim d As Integer = v(i) - v(i - 1)
+            If d >= 40 AndAlso d < best Then best = d
+        Next
+        If best = Double.MaxValue Then Return fallback
+        Return best
+    End Function
+
+    ' the most common remainder of the positions divided by the pitch: where the grid starts
+    Private Shared Function OriginOf(ByVal vals As IEnumerable(Of Integer), ByVal pitch As Double) As Double
+        Dim p As Integer = Math.Max(1, CInt(Math.Round(pitch)))
+        Dim counts As New Dictionary(Of Integer, Integer)
+        Dim best As Integer = 0
+        Dim bestN As Integer = 0
+        For Each x As Integer In vals
+            Dim r As Integer = ((x Mod p) + p) Mod p
+            Dim n As Integer = 0
+            counts.TryGetValue(r, n)
+            n += 1
+            counts(r) = n
+            If n > bestN OrElse (n = bestN AndAlso r < best) Then
+                bestN = n
+                best = r
+            End If
+        Next
+        Return best
+    End Function
+
+    Private Shared Function Remap(ByVal idx As Integer, ByVal nOld As Integer, ByVal nNew As Integer) As Integer
+        Dim r As Integer
+        If idx * 2 > nOld - 1 Then
+            r = nNew - 1 - (nOld - 1 - idx)      ' second half: keep the distance to the far edge
+        Else
+            r = idx                               ' first half: keep the distance to the near edge
+        End If
+        Return Math.Max(0, Math.Min(nNew - 1, r))
+    End Function
+
+    Private Shared Function CellKey(ByVal c As Integer, ByVal r As Integer) As Long
+        Return CLng(c) * 100000L + CLng(r)
+    End Function
+
+    ' nearest free cell around (col,row), searching outwards
+    Private Shared Sub FindFree(ByVal taken As HashSet(Of Long), ByRef col As Integer, ByRef row As Integer, ByVal nCols As Integer, ByVal nRows As Integer)
+        For r As Integer = 1 To nCols + nRows
+            For dc As Integer = -r To r
+                Dim dr As Integer = r - Math.Abs(dc)
+                For sgn As Integer = 0 To 1
+                    Dim cc As Integer = col + dc
+                    Dim rr As Integer = row + dr
+                    If sgn = 1 Then rr = row - dr
+                    If cc >= 0 AndAlso cc < nCols AndAlso rr >= 0 AndAlso rr < nRows AndAlso Not taken.Contains(CellKey(cc, rr)) Then
+                        col = cc
+                        row = rr
+                        Return
+                    End If
+                    If dr = 0 Then Exit For
+                Next
+            Next
+        Next
+    End Sub
+
+    Public Shared Function NeedsAdapt(ByVal d As BackupData, ByVal nowRes As String, ByVal nowDpi As Integer) As Boolean
+        If d.Res <> nowRes Then Return True
+        If d.Dpi > 0 AndAlso nowDpi > 0 AndAlso d.Dpi <> nowDpi Then Return True
+        Return False
+    End Function
+
+    ' Returns the backup unchanged when it is not needed, or a copy with adjusted positions
+    Public Shared Function MaybeAdapt(ByVal d As BackupData) As BackupData
+        If d Is Nothing OrElse Not AppSettings.AdaptPositions OrElse d.Icons.Count = 0 Then Return d
+        Dim w As Integer = 0
+        Dim h As Integer = 0
+        Dim dpi As Integer = 96
+        ScreenInfo.Read(w, h, dpi)
+        If Not NeedsAdapt(d, w.ToString() & "x" & h.ToString(), dpi) Then Return d
+        Try
+            Dim cur As List(Of IconInfo) = DeskIcons.GetIcons()
+            If cur.Count = 0 Then Return d
+            Dim lay As LayoutInfo = Nothing
+            Try
+                lay = DeskIcons.GetLayout(cur)
+            Catch
+            End Try
+            Return Adapt(d, cur, lay, w, h, dpi, ScreenInfo.WorkAreaNow())
+        Catch ex As Exception
+            ErrorLog.Write("Positions could not be adapted", ex)
+            Return d
+        End Try
+    End Function
+
+    Public Shared Function Adapt(ByVal d As BackupData, ByVal cur As List(Of IconInfo), ByVal curLay As LayoutInfo, ByVal nowW As Integer, ByVal nowH As Integer, ByVal nowDpi As Integer, ByVal workNow As Rectangle) As BackupData
+        Dim bw As Integer = 0
+        Dim bh As Integer = 0
+        If Not ParseRes(d.Res, bw, bh) Then Return d
+
+        ' work area of the backup (the whole screen for old backups)
+        Dim wxB As Double = 0
+        Dim wyB As Double = 0
+        Dim wwB As Double = bw
+        Dim whB As Double = bh
+        If d.WorkW > 0 AndAlso d.WorkH > 0 Then
+            wxB = d.WorkX
+            wyB = d.WorkY
+            wwB = d.WorkW
+            whB = d.WorkH
+        End If
+
+        ' grid pitch of the backup (measured from its positions) and of the current desktop
+        Dim dpiB As Double = nowDpi
+        If d.Dpi > 0 Then dpiB = d.Dpi
+        Dim pbx As Double = PitchFrom(d.Icons.Select(Function(i) i.X), 75 * dpiB / 96.0)
+        Dim pby As Double = PitchFrom(d.Icons.Select(Function(i) i.Y), 80 * dpiB / 96.0)
+        Dim f As Double = 1.0
+        If d.Dpi > 0 AndAlso nowDpi > 0 Then f = nowDpi / CDbl(d.Dpi)
+        Dim pnx As Double = pbx * f
+        Dim pny As Double = pby * f
+        If curLay IsNot Nothing Then
+            ' trust the measurement of the current desktop when it agrees with what the scale change predicts
+            If curLay.CellW > 0 AndAlso Math.Abs(curLay.CellW - pnx) <= 0.25 * pnx Then pnx = curLay.CellW
+            If curLay.CellH > 0 AndAlso Math.Abs(curLay.CellH - pny) <= 0.25 * pny Then pny = curLay.CellH
+        End If
+
+        Dim obx As Double = OriginOf(d.Icons.Select(Function(i) i.X), pbx)
+        Dim oby As Double = OriginOf(d.Icons.Select(Function(i) i.Y), pby)
+        Dim onx As Double = 0
+        Dim ony As Double = 0
+        If cur.Count > 0 Then
+            onx = OriginOf(cur.Select(Function(i) i.X), pnx)
+            ony = OriginOf(cur.Select(Function(i) i.Y), pny)
+        End If
+
+        Dim axBx As New Axis(wxB, wwB, pbx, obx)
+        Dim axBy As New Axis(wyB, whB, pby, oby)
+        Dim axNx As New Axis(workNow.X, workNow.Width, pnx, onx)
+        Dim axNy As New Axis(workNow.Y, workNow.Height, pny, ony)
+
+        Dim n As Integer = d.Icons.Count
+        Dim cols(n - 1) As Integer
+        Dim rows(n - 1) As Integer
+        For k As Integer = 0 To n - 1
+            cols(k) = Remap(axBx.IndexOf(d.Icons(k).X), axBx.N, axNx.N)
+            rows(k) = Remap(axBy.IndexOf(d.Icons(k).Y), axBy.N, axNy.N)
+        Next
+
+        ' no two icons in one cell: the first (top to bottom, left to right) keeps its cell
+        Dim order As List(Of Integer) = Enumerable.Range(0, n).OrderBy(Function(k) rows(k)).ThenBy(Function(k) cols(k)).ToList()
+        Dim taken As New HashSet(Of Long)
+        For Each k As Integer In order
+            Dim c As Integer = cols(k)
+            Dim r As Integer = rows(k)
+            If taken.Contains(CellKey(c, r)) Then FindFree(taken, c, r, axNx.N, axNy.N)
+            taken.Add(CellKey(c, r))
+            cols(k) = c
+            rows(k) = r
+        Next
+
+        Dim res As New BackupData()
+        res.FilePath = d.FilePath
+        res.Created = d.Created
+        res.Res = nowW.ToString() & "x" & nowH.ToString()
+        res.Dpi = nowDpi
+        res.WorkX = workNow.X
+        res.WorkY = workNow.Y
+        res.WorkW = workNow.Width
+        res.WorkH = workNow.Height
+        res.Layout = curLay
+        res.Adapted = True
+        res.AdaptedFrom = ScreenInfo.ResText(d.Res, d.Dpi)
+        For k As Integer = 0 To n - 1
+            Dim src As IconInfo = d.Icons(k)
+            Dim a As New IconInfo()
+            a.Name = src.Name
+            a.Path = src.Path
+            a.NameKey = src.NameKey
+            a.Key = src.Key
+            a.X = axNx.PosOf(cols(k))
+            a.Y = axNy.PosOf(rows(k))
+            res.Icons.Add(a)
+        Next
+        Return res
     End Function
 End Class
 
@@ -1122,7 +2034,7 @@ Friend NotInheritable Class AutoBackup
         Dim cur As Integer = 0
         For n As Integer = 0 To 29
             Try
-                cur = DeskIcons.GetIcons(False).Count
+                cur = DeskIcons.GetIcons().Count
             Catch
                 cur = 0
             End Try
@@ -1133,7 +2045,7 @@ Friend NotInheritable Class AutoBackup
         If cur <= 0 Then Return
 
         ' Skip if nothing changed since the latest automatic backup
-        Dim nowIcons As List(Of IconInfo) = DeskIcons.GetIcons(True)
+        Dim nowIcons As List(Of IconInfo) = DeskIcons.GetIcons()
         Dim autos As List(Of FileInfo) = Store.ListBackups("Auto *.json")
         If autos.Count > 0 Then
             Try
@@ -1171,9 +2083,10 @@ End Class
 Friend Class PreviewState
     Public Data As BackupData
     Public Title As String = ""
-    Public Cur As Dictionary(Of String, IconInfo)
+    Public Cur As CurIndex
     Public Stats As DiffStats
     Public CurLayout As LayoutInfo
+    Public CurDpi As Integer = 0
     Public ShowDiff As Boolean = True
 End Class
 
@@ -1187,6 +2100,18 @@ Friend NotInheritable Class PreviewRenderer
             End Using
         End If
         Return dpiScale
+    End Function
+
+    Private Shared Function ScaleLayout(ByVal l As LayoutInfo, ByVal f As Double) As LayoutInfo
+        Dim r As New LayoutInfo()
+        r.CellW = CInt(Math.Round(l.CellW * f))
+        r.CellH = CInt(Math.Round(l.CellH * f))
+        r.IconW = CInt(Math.Round(l.IconW * f))
+        r.IconH = CInt(Math.Round(l.IconH * f))
+        r.IconDX = CInt(Math.Round(l.IconDX * f))
+        r.IconDY = CInt(Math.Round(l.IconDY * f))
+        r.LabelDY = CInt(Math.Round(l.LabelDY * f))
+        Return r
     End Function
 
     Private Shared Function PitchOr(ByVal vals As IEnumerable(Of Integer), ByVal fallback As Double) As Double
@@ -1256,9 +2181,14 @@ Friend NotInheritable Class PreviewRenderer
         End If
 
         Dim dp As Double = Dpi()
+        If st.Data.Dpi > 0 Then dp = st.Data.Dpi / 96.0       ' the scale the backup was made at
         ' Exact desktop geometry: from the backup, else from the current desktop, else estimated
         Dim lay As LayoutInfo = st.Data.Layout
-        If lay Is Nothing Then lay = st.CurLayout
+        If lay Is Nothing Then
+            lay = st.CurLayout
+            ' geometry of the current desktop, brought to the scale of the backup
+            If lay IsNot Nothing AndAlso st.Data.Dpi > 0 AndAlso st.CurDpi > 0 AndAlso st.Data.Dpi <> st.CurDpi Then lay = ScaleLayout(lay, st.Data.Dpi / CDbl(st.CurDpi))
+        End If
         Dim cw As Double
         Dim ch As Double
         Dim icW As Double
@@ -1322,7 +2252,7 @@ Friend NotInheritable Class PreviewRenderer
         Dim ldyS As Double = lblDY * scale
         Dim sideS As Double = Math.Min(iwS, ihS)
         Dim fontPx As Double = 12 * dp * scale
-        Dim showLabels As Boolean = (fontPx >= 6)
+        Dim showLabels As Boolean = (fontPx >= 8)
 
         Dim diffOn As Boolean = (st.ShowDiff AndAlso st.Cur IsNot Nothing)
 
@@ -1351,7 +2281,7 @@ Friend NotInheritable Class PreviewRenderer
             If diffOn Then
                 state = Diff.StateOf(ic, st.Cur)
                 If state = 1 Then
-                    Dim cn As IconInfo = st.Cur(ic.Key)
+                    Dim cn As IconInfo = st.Cur.Find(ic)
                     Dim gx As Double = ox + cn.X * scale + idxS
                     Dim gy As Double = oy + cn.Y * scale + idyS
                     Dim tx As Double = ox + ic.X * scale + idxS
@@ -1388,7 +2318,7 @@ Friend NotInheritable Class PreviewRenderer
             End If
             If showLabels Then
                 ' Explorer shows at most two lines, with "..." when the name is longer
-                Dim mgS As Double = 6 * scale
+                Dim mgS As Double = 9 * scale
                 Dim lineH As Double = font.GetHeight(g)
                 Dim lblW As Double = Math.Max(1.0, cwS - 2 * mgS)
                 Dim rc As New RectangleF(CSng(ix + iwS / 2 - lblW / 2), CSng(py + ldyS), CSng(lblW), CSng(Math.Min(Math.Max(1.0, chS - ldyS), lineH * 2.05)))
@@ -1500,6 +2430,8 @@ Friend Class LargePreviewForm
         pb.BackColor = Color.FromArgb(28, 31, 38)
         Me.Controls.Add(pb)
         PreviewUi.AttachHover(pb, tip)
+        If Theme.Dark Then Theme.Apply(Me)
+        Theme.StyleToolTip(tip)
         AddHandler pb.SizeChanged, Sub(s As Object, e As EventArgs) PreviewUi.SetPic(pb, st)
         AddHandler Me.Shown, Sub(s As Object, e As EventArgs) PreviewUi.SetPic(pb, st)
         AddHandler Me.KeyDown, Sub(s As Object, e As KeyEventArgs)
@@ -1510,6 +2442,90 @@ Friend Class LargePreviewForm
     Protected Overrides Sub OnFormClosed(ByVal e As FormClosedEventArgs)
         If pb.Image IsNot Nothing Then pb.Image.Dispose()
         MyBase.OnFormClosed(e)
+    End Sub
+End Class
+
+' =====================================================================
+'  Language dialog
+' =====================================================================
+Friend Class LangItem
+    Public Code As String
+    Public Title As String
+
+    Public Overrides Function ToString() As String
+        Return Title
+    End Function
+End Class
+
+Friend Class LanguageForm
+    Inherits Form
+
+    Private ReadOnly lst As New ListBox()
+    Private ReadOnly btnOk As New Button()
+    Private ReadOnly btnCancel As New Button()
+    Private ReadOnly btnExport As New Button()
+    Public SelectedCode As String = Nothing
+
+    Public Sub New()
+        Loc.LoadExternal()
+        Me.Text = Loc.T("langTitle")
+        Me.FormBorderStyle = FormBorderStyle.FixedDialog
+        Me.MaximizeBox = False
+        Me.MinimizeBox = False
+        Me.ShowInTaskbar = False
+        Me.StartPosition = FormStartPosition.CenterParent
+        Me.ClientSize = New Size(400, 330)
+        Me.Font = New Font("Segoe UI", 9.5F)
+        Dim ico As Icon = AppInfo.WindowIcon()
+        If ico IsNot Nothing Then Me.Icon = ico
+
+        lst.Location = New Point(12, 12)
+        lst.Size = New Size(376, 250)
+        lst.IntegralHeight = False
+        For Each code As String In Loc.Codes()
+            Dim it As New LangItem()
+            it.Code = code
+            it.Title = Loc.DisplayName(code)
+            lst.Items.Add(it)
+            If String.Equals(code, Loc.Lang, StringComparison.OrdinalIgnoreCase) Then lst.SelectedItem = it
+        Next
+
+        btnExport.Text = Loc.T("langExport")
+        btnExport.Location = New Point(12, 276)
+        btnExport.Size = New Size(200, 34)
+        btnOk.Text = Loc.T("btnOk")
+        btnOk.Location = New Point(220, 276)
+        btnOk.Size = New Size(80, 34)
+        btnOk.DialogResult = DialogResult.OK
+        btnCancel.Text = Loc.T("btnCancel")
+        btnCancel.Location = New Point(308, 276)
+        btnCancel.Size = New Size(80, 34)
+        btnCancel.DialogResult = DialogResult.Cancel
+        Me.AcceptButton = btnOk
+        Me.CancelButton = btnCancel
+        Me.Controls.AddRange(New Control() {lst, btnExport, btnOk, btnCancel})
+
+        AddHandler btnOk.Click, Sub(s As Object, e As EventArgs) PickSelected()
+        AddHandler lst.DoubleClick, Sub(s As Object, e As EventArgs)
+                                        PickSelected()
+                                        Me.DialogResult = DialogResult.OK
+                                    End Sub
+        AddHandler btnExport.Click, Sub(s As Object, e As EventArgs)
+                                        Try
+                                            Dim fp As String = Loc.ExportTemplate()
+                                            MessageBox.Show(Me, Loc.T("langExported", fp), Loc.T("langTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                                            System.Diagnostics.Process.Start("explorer.exe", "/select,""" & fp & """")
+                                        Catch ex As Exception
+                                            ErrorLog.Write("The language template could not be saved", ex)
+                                            MessageBox.Show(Me, ex.Message, Loc.T("errTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error)
+                                        End Try
+                                    End Sub
+        If Theme.Dark Then Theme.Apply(Me)
+    End Sub
+
+    Private Sub PickSelected()
+        Dim it As LangItem = TryCast(lst.SelectedItem, LangItem)
+        If it IsNot Nothing Then SelectedCode = it.Code
     End Sub
 End Class
 
@@ -1530,12 +2546,14 @@ Friend Class MainForm
     Private btnZoom As Button
     Private btnLang As Button
     Private btnAbout As Button
+    Private btnTheme As Button
     Private split As SplitContainer
     Private lvBackups As ListView
     Private pnlLeftBottom As Panel
     Private btnFolder As Button
     Private btnDelete As Button
     Private chkAuto As CheckBox
+    Private chkAdapt As CheckBox
     Private txtLog As TextBox
     Private picPreview As PictureBox
     Private pnlCap As Panel
@@ -1549,13 +2567,14 @@ Friend Class MainForm
     Private redrawTimer As Timer
     Private lastRedraw As DateTime = DateTime.MinValue
     Private redrawFailed As Boolean = False
+    Private rawBackup As BackupData
     Private cachedPath As String = ""
     Private cachedStamp As DateTime = DateTime.MinValue
     Private ReadOnly metaCache As New Dictionary(Of String, String())
 
     Public Sub New()
         Me.ClientSize = New Size(1200, 620)
-        Me.MinimumSize = New Size(860, 520)
+        Me.MinimumSize = New Size(1000, 520)
         Me.StartPosition = FormStartPosition.CenterScreen
         Me.Font = New Font("Segoe UI", 9.5F)
         Dim ico2 As Icon = AppInfo.WindowIcon()
@@ -1565,6 +2584,8 @@ Friend Class MainForm
         BuildUi()
         WireEvents()
         RestoreWindow()
+        If Theme.Dark Then Theme.Apply(Me)
+        Theme.StyleToolTip(tip)
 
         ApplyLang(False)
         RefreshList()
@@ -1595,7 +2616,8 @@ Friend Class MainForm
         btnZoom = MakeButton(575, 40, 190, 36)
         btnLang = MakeButton(1095, 40, 90, 36)
         btnAbout = MakeButton(995, 40, 90, 36)
-        pnlTop.Controls.AddRange(New Control() {lblInfo, btnBackup, btnRestore, btnBrowse, btnZoom, btnAbout, btnLang})
+        btnTheme = MakeButton(0, 5, 150, 28)
+        pnlTop.Controls.AddRange(New Control() {lblInfo, btnBackup, btnRestore, btnBrowse, btnZoom, btnAbout, btnLang, btnTheme})
 
         ' Splitter: left = backups, right = preview
         split = New SplitContainer()
@@ -1615,27 +2637,32 @@ Friend Class MainForm
         Dim rowHeight As New ImageList()
         rowHeight.ImageSize = New Size(1, 30)
         lvBackups.SmallImageList = rowHeight
-        lvBackups.Columns.Add("", 260)
-        lvBackups.Columns.Add("", 175)
-        lvBackups.Columns.Add("", 75)
-        lvBackups.Columns.Add("", 95)
+        lvBackups.Columns.Add("", 230)
+        lvBackups.Columns.Add("", 160)
+        lvBackups.Columns.Add("", 60)
+        lvBackups.Columns.Add("", 105)
+        lvBackups.Columns.Add("", 80)
 
         pnlLeftBottom = New Panel()
         pnlLeftBottom.Dock = DockStyle.Bottom
-        pnlLeftBottom.Height = 215
+        pnlLeftBottom.Height = 240
         btnFolder = MakeButton(0, 8, 150, 30)
         btnDelete = MakeButton(160, 8, 180, 30)
         chkAuto = New CheckBox()
         chkAuto.Location = New Point(0, 46)
         chkAuto.Size = New Size(420, 24)
         chkAuto.Checked = AutoEnabled()
+        chkAdapt = New CheckBox()
+        chkAdapt.Location = New Point(0, 72)
+        chkAdapt.Size = New Size(420, 24)
+        chkAdapt.Checked = AppSettings.AdaptPositions
         txtLog = New TextBox()
         txtLog.Multiline = True
         txtLog.ReadOnly = True
         txtLog.ScrollBars = ScrollBars.Vertical
-        txtLog.Location = New Point(0, 78)
+        txtLog.Location = New Point(0, 104)
         txtLog.Size = New Size(420, 128)
-        pnlLeftBottom.Controls.AddRange(New Control() {btnFolder, btnDelete, chkAuto, txtLog})
+        pnlLeftBottom.Controls.AddRange(New Control() {btnFolder, btnDelete, chkAuto, chkAdapt, txtLog})
 
         picPreview = New PictureBox()
         picPreview.Dock = DockStyle.Fill
@@ -1702,8 +2729,9 @@ Friend Class MainForm
     Private Sub WireEvents()
         AddHandler pnlTop.Resize, Sub(s As Object, e As EventArgs) LayoutTop()
         AddHandler pnlLeftBottom.Resize, Sub(s As Object, e As EventArgs) LayoutLeftBottom()
-        AddHandler btnLang.Click, Sub(s As Object, e As EventArgs) ToggleLang()
+        AddHandler btnLang.Click, Sub(s As Object, e As EventArgs) ChooseLang()
         AddHandler btnAbout.Click, Sub(s As Object, e As EventArgs) OnAbout()
+        AddHandler btnTheme.Click, Sub(s As Object, e As EventArgs) OnTheme()
         AddHandler btnBackup.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnBackup)
         AddHandler btnRestore.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnRestore)
         AddHandler btnBrowse.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnBrowse)
@@ -1712,9 +2740,11 @@ Friend Class MainForm
         AddHandler picPreview.SizeChanged, Sub(s As Object, e As EventArgs) ScheduleRedraw()
         AddHandler lvBackups.SelectedIndexChanged, Sub(s As Object, e As EventArgs) OnSelectionChanged()
         AddHandler lvBackups.DoubleClick, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnRestore)
+        AddHandler lvBackups.ClientSizeChanged, Sub(s As Object, e As EventArgs) FitListColumns()
         AddHandler btnFolder.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnFolder)
         AddHandler btnDelete.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnDelete)
         AddHandler chkAuto.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnAuto)
+        AddHandler chkAdapt.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnAdapt)
         AddHandler chkDiff.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnDiff)
         AddHandler Me.Shown, Sub(s As Object, e As EventArgs) OnShownInit()
         AddHandler Me.Activated, Sub(s As Object, e As EventArgs) OnActivatedRefresh()
@@ -1723,7 +2753,8 @@ Friend Class MainForm
     End Sub
 
     Private Sub LayoutTop()
-        lblInfo.Width = Math.Max(100, pnlTop.ClientSize.Width - 30)
+        btnTheme.Left = pnlTop.ClientSize.Width - btnTheme.Width - 15
+        lblInfo.Width = Math.Max(100, btnTheme.Left - 25)
         btnLang.Left = pnlTop.ClientSize.Width - btnLang.Width - 15
         btnAbout.Left = btnLang.Left - btnAbout.Width - 8
     End Sub
@@ -1731,8 +2762,29 @@ Friend Class MainForm
     Private Sub LayoutLeftBottom()
         Dim w As Integer = Math.Max(100, pnlLeftBottom.ClientSize.Width)
         chkAuto.Width = w
+        chkAdapt.Width = w
         txtLog.Width = w
         txtLog.Height = Math.Max(40, pnlLeftBottom.ClientSize.Height - txtLog.Top)
+    End Sub
+
+    ' The last column takes whatever width is left, so the header has no empty (unstyled) part
+    Private fitting As Boolean = False
+
+    Private Sub FitListColumns()
+        If fitting OrElse lvBackups.Columns.Count < 2 Then Return
+        fitting = True
+        Try
+            Dim used As Integer = 0
+            For i As Integer = 0 To lvBackups.Columns.Count - 2
+                used += lvBackups.Columns(i).Width
+            Next
+            Dim w As Integer = lvBackups.ClientSize.Width - used
+            If w < 70 Then w = 70
+            Dim last As ColumnHeader = lvBackups.Columns(lvBackups.Columns.Count - 1)
+            If last.Width <> w Then last.Width = w
+        Finally
+            fitting = False
+        End Try
     End Sub
 
     Private Sub RestoreWindow()
@@ -1741,7 +2793,7 @@ Friend Class MainForm
             For Each sc As Screen In Screen.AllScreens
                 If sc.WorkingArea.IntersectsWith(AppSettings.SavedBounds) Then vis = True
             Next
-            If vis AndAlso AppSettings.SavedBounds.Width >= 860 AndAlso AppSettings.SavedBounds.Height >= 520 Then
+            If vis AndAlso AppSettings.SavedBounds.Width >= 1000 AndAlso AppSettings.SavedBounds.Height >= 520 Then
                 Me.StartPosition = FormStartPosition.Manual
                 Me.Bounds = AppSettings.SavedBounds
             End If
@@ -1791,6 +2843,8 @@ Friend Class MainForm
             o("Maximized") = (Me.WindowState = FormWindowState.Maximized)
             o("Splitter") = split.SplitterDistance
             o("ShowDiff") = chkDiff.Checked
+            o("Theme") = AppSettings.ThemeMode
+            o("Adapt") = AppSettings.AdaptPositions
             Json.WriteObject(Store.SettingsPath, o)
         Catch
             ' Portable mode: if the program folder is read-only, settings are simply not saved.
@@ -1812,13 +2866,13 @@ Friend Class MainForm
         End Try
     End Sub
 
-    Private Sub ToggleLang()
-        If Loc.Lang = "en" Then
-            Loc.Lang = "el"
-        Else
-            Loc.Lang = "en"
-        End If
-        ApplyLang(True)
+    Private Sub ChooseLang()
+        Using f As New LanguageForm()
+            If f.ShowDialog(Me) = DialogResult.OK AndAlso f.SelectedCode IsNot Nothing AndAlso Not String.Equals(f.SelectedCode, Loc.Lang, StringComparison.OrdinalIgnoreCase) Then
+                Loc.Lang = f.SelectedCode
+                ApplyLang(True)
+            End If
+        End Using
     End Sub
 
     Private Sub ApplyLang(ByVal refreshPreview As Boolean)
@@ -1831,12 +2885,15 @@ Friend Class MainForm
         btnDelete.Text = Loc.T("btnDelete")
         btnLang.Text = Loc.T("btnLang")
         btnAbout.Text = Loc.T("btnAbout")
+        btnTheme.Text = Loc.T("theme_" & AppSettings.ThemeMode)
         chkAuto.Text = Loc.T("chkAuto")
+        chkAdapt.Text = Loc.T("chkAdapt")
         chkDiff.Text = Loc.T("chkDiff")
         lvBackups.Columns(0).Text = Loc.T("colFile")
         lvBackups.Columns(1).Text = Loc.T("colDate")
         lvBackups.Columns(2).Text = Loc.T("colCount")
         lvBackups.Columns(3).Text = Loc.T("colRes")
+        lvBackups.Columns(4).Text = Loc.T("colScale")
         UpdateInfo()
         If refreshPreview Then
             Try
@@ -1848,7 +2905,7 @@ Friend Class MainForm
 
     Private Sub UpdateInfo()
         Try
-            lblInfo.Text = Loc.T("info", DeskIcons.GetIcons(False).Count, Store.ScreenText())
+            lblInfo.Text = Loc.T("info", DeskIcons.GetIcons().Count, Store.ScreenText(), ScreenInfo.Percent(Store.DpiNow()))
         Catch
             lblInfo.Text = Loc.T("infoErr")
         End Try
@@ -1865,11 +2922,12 @@ Friend Class MainForm
             Dim key As String = fi.FullName & "|" & fi.LastWriteTimeUtc.Ticks.ToString()
             Dim meta As String() = Nothing
             If Not metaCache.TryGetValue(key, meta) Then
-                meta = New String() {"?", "?"}
+                meta = New String() {"?", "?", "-"}
                 Try
                     Dim d As BackupData = Store.ReadBackup(fi.FullName)
                     meta(0) = d.Res
                     meta(1) = d.Icons.Count.ToString()
+                    If d.Dpi > 0 Then meta(2) = ScreenInfo.Percent(d.Dpi).ToString() & "%"
                 Catch
                 End Try
                 metaCache(key) = meta
@@ -1878,6 +2936,7 @@ Friend Class MainForm
             it.SubItems.Add(fi.LastWriteTime.ToString("dd/MM/yyyy HH:mm:ss"))
             it.SubItems.Add(meta(1))
             it.SubItems.Add(meta(0))
+            it.SubItems.Add(meta(2))
             it.Tag = fi.FullName
             lvBackups.Items.Add(it)
         Next
@@ -1908,13 +2967,14 @@ Friend Class MainForm
             Dim fp As String = Convert.ToString(lvBackups.SelectedItems(0).Tag)
             Dim stamp As DateTime = File.GetLastWriteTimeUtc(fp)
             Dim d As BackupData = Nothing
-            If st.Data IsNot Nothing AndAlso cachedPath = fp AndAlso cachedStamp = stamp Then
-                d = st.Data
+            If rawBackup IsNot Nothing AndAlso cachedPath = fp AndAlso cachedStamp = stamp Then
+                d = rawBackup
             Else
                 Try
                     d = Store.ReadBackup(fp)
                     cachedPath = fp
                     cachedStamp = stamp
+                    rawBackup = d
                 Catch ex As Exception
                     ErrorLog.Write("Backup could not be read: " & fp, ex)
                 End Try
@@ -1927,13 +2987,16 @@ Friend Class MainForm
                 RedrawPreview()
                 Return
             End If
+            d = Adapter.MaybeAdapt(d)       ' what will really happen on this screen
             st.Data = d
             st.Title = Path.GetFileName(fp)
-            Dim cap As String = Loc.T("previewCap", st.Title, d.Icons.Count, d.Res)
+            Dim cap As String = Loc.T("previewCap", st.Title, d.Icons.Count, ScreenInfo.ResText(d.Res, d.Dpi))
+            If d.Adapted Then cap = cap & "  |  " & Loc.T("capAdapted", d.AdaptedFrom)
             st.Cur = Diff.CurrentMap()
+            st.CurDpi = Store.DpiNow()
             st.CurLayout = Nothing
             Try
-                st.CurLayout = DeskIcons.GetLayout()
+                st.CurLayout = DeskIcons.GetLayout(DeskIcons.GetIcons())
             Catch
             End Try
             st.Stats = Nothing
@@ -1985,9 +3048,9 @@ Friend Class MainForm
 
     Private Sub DoRestore(ByVal fp As String)
         If DeskIcons.AutoArrangeOn() Then Throw New Exception(Loc.T("autoArr"))
-        Dim d As BackupData = Store.ReadBackup(fp)
+        Dim d As BackupData = Adapter.MaybeAdapt(Store.ReadBackup(fp))
         Dim msg As String = Loc.T("confirm", Path.GetFileName(fp))
-        Dim cur As Dictionary(Of String, IconInfo) = Diff.CurrentMap()
+        Dim cur As CurIndex = Diff.CurrentMap()
         If cur IsNot Nothing Then
             Dim sts As DiffStats = Diff.Compute(d, cur)
             If sts.Moved = 0 Then
@@ -1996,7 +3059,11 @@ Friend Class MainForm
             End If
             msg = msg & vbLf & vbLf & Loc.T("diffSummary", sts.Moved, sts.Same, sts.Missing)
         End If
-        If d.Res <> Store.ScreenText() Then msg = msg & Loc.T("resWarn", d.Res, Store.ScreenText())
+        If d.Adapted Then msg = msg & Loc.T("adaptInfo", d.AdaptedFrom, ScreenInfo.ResText(d.Res, d.Dpi))
+        Dim nowRes As String = Store.ScreenText()
+        If d.Res <> nowRes Then msg = msg & Loc.T("resWarn", d.Res, nowRes)
+        Dim nowDpi As Integer = Store.DpiNow()
+        If d.Dpi > 0 AndAlso nowDpi > 0 AndAlso d.Dpi <> nowDpi Then msg = msg & Loc.T("dpiWarn", ScreenInfo.Percent(d.Dpi), ScreenInfo.Percent(nowDpi))
         If MessageBox.Show(Me, msg, Loc.T("restoreT"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
 
         Store.SaveBackup("Pre-restore", False)
@@ -2034,6 +3101,27 @@ Friend Class MainForm
 
     Private Sub OnAbout()
         MessageBox.Show(Me, Loc.T("aboutText", AppInfo.Version, Store.BaseDir, ErrorLog.LogPath), Loc.T("aboutTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+    End Sub
+
+    ' Auto (follows Windows) -> Dark -> Light -> Auto
+    Private Sub OnTheme()
+        Select Case AppSettings.ThemeMode
+            Case "auto"
+                AppSettings.ThemeMode = "dark"
+            Case "dark"
+                AppSettings.ThemeMode = "light"
+            Case Else
+                AppSettings.ThemeMode = "auto"
+        End Select
+        Theme.Resolve()
+        Theme.Apply(Me)
+        Theme.StyleToolTip(tip)
+        ApplyLang(False)
+    End Sub
+
+    Private Sub OnAdapt()
+        AppSettings.AdaptPositions = chkAdapt.Checked
+        UpdatePreview()
     End Sub
 
     Private Sub OnDiff()
