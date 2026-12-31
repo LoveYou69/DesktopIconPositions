@@ -240,6 +240,7 @@ Friend NotInheritable Class Loc
         EN("theme_dark") = "Theme: Dark"
         EN("theme_light") = "Theme: Light"
         EN("errLogHint") = "Details were saved to: {0}"
+        EN("errFormat") = "This file is not a backup made by this version of the program."
         EN("errDesktop") = "The desktop could not be read (details in the error log)."
         EN("langTitle") = "Language"
         EN("langExport") = "Export translation template"
@@ -303,6 +304,7 @@ Friend NotInheritable Class Loc
         EL("theme_dark") = "Θέμα: Σκούρο"
         EL("theme_light") = "Θέμα: Φωτεινό"
         EL("errLogHint") = "Οι λεπτομέρειες αποθηκεύτηκαν στο: {0}"
+        EL("errFormat") = "Το αρχείο δεν είναι backup αυτής της έκδοσης του προγράμματος."
         EL("errDesktop") = "Η επιφάνεια εργασίας δεν μπόρεσε να διαβαστεί (λεπτομέρειες στο αρχείο σφαλμάτων)."
         EL("langTitle") = "Γλώσσα"
         EL("langExport") = "Εξαγωγή προτύπου μετάφρασης"
@@ -497,39 +499,19 @@ End Class
 '  Data classes and JSON helpers
 ' =====================================================================
 Friend Class IconInfo
-    Public Name As String
-    Public Path As String       ' parsing path of the item (e.g. C:\Users\...\Desktop\a.pdf or ::{CLSID}); Nothing for old backups
-    Public NameKey As String    ' "Name", "Name|2", ... (used for old backups without a path)
+    Public Name As String       ' the text under the icon
+    Public Path As String       ' parsing path of the item: C:\Users\...\Desktop\a.pdf, or ::{CLSID} for This PC, Recycle Bin...
     Public Pidl As IntPtr = IntPtr.Zero
-    Public Key As String
     Public X As Integer
     Public Y As Integer
     Public Png As String
-End Class
 
-' Two icons can share a display name. The second one gets the key "Name|2", the third "Name|3", ...
-' (file names cannot contain "|", so the key never clashes with a real name). The order of the
-' list is what tells them apart, and it is the same when saving and when restoring.
-Friend NotInheritable Class IconKeys
-    Public Shared Sub Assign(ByVal icons As List(Of IconInfo))
-        Dim seen As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-        For Each ic As IconInfo In icons
-            Dim n As Integer = 0
-            seen.TryGetValue(ic.Name, n)
-            n += 1
-            seen(ic.Name) = n
-            If n = 1 Then
-                ic.NameKey = ic.Name
-            Else
-                ic.NameKey = ic.Name & "|" & n.ToString()
-            End If
-            If String.IsNullOrEmpty(ic.Path) Then
-                ic.Key = ic.NameKey
-            Else
-                ic.Key = PathKeys.Normalize(ic.Path)
-            End If
-        Next
-    End Sub
+    ' What identifies the icon: its path, with the desktop folders of this account replaced by a placeholder
+    Public ReadOnly Property Key As String
+        Get
+            Return PathKeys.Normalize(Path)
+        End Get
+    End Property
 End Class
 
 ' The same file has a different full path on another account (C:\Users\Other\Desktop\...) or when the
@@ -554,40 +536,30 @@ Friend NotInheritable Class PathKeys
     End Function
 End Class
 
-' Finds the icon on the current desktop that corresponds to an icon of a backup:
-' by path when the backup has one, otherwise by (display) name as before.
+' Finds the icon on the current desktop that corresponds to an icon of a backup: the one with the same path
 Friend Class CurIndex
     Private ReadOnly byPath As New Dictionary(Of String, IconInfo)(StringComparer.OrdinalIgnoreCase)
-    Private ReadOnly byNameKey As New Dictionary(Of String, IconInfo)(StringComparer.OrdinalIgnoreCase)
     Public Count As Integer = 0
 
     Public Sub Build(ByVal icons As List(Of IconInfo))
         For Each c As IconInfo In icons
-            If Not String.IsNullOrEmpty(c.Path) Then
-                Dim k As String = PathKeys.Normalize(c.Path)
-                If Not byPath.ContainsKey(k) Then byPath(k) = c
-            End If
-            If Not String.IsNullOrEmpty(c.NameKey) AndAlso Not byNameKey.ContainsKey(c.NameKey) Then byNameKey(c.NameKey) = c
+            If Not byPath.ContainsKey(c.Key) Then byPath(c.Key) = c
         Next
         Count = icons.Count
     End Sub
 
     Public Function Find(ByVal ic As IconInfo) As IconInfo
         Dim r As IconInfo = Nothing
-        If Not String.IsNullOrEmpty(ic.Path) AndAlso byPath.Count > 0 Then
-            byPath.TryGetValue(PathKeys.Normalize(ic.Path), r)
-            Return r
-        End If
-        byNameKey.TryGetValue(ic.NameKey, r)
+        byPath.TryGetValue(ic.Key, r)
         Return r
     End Function
 End Class
 
 Friend Class BackupData
     Public FilePath As String
-    Public Res As String = "1920x1080"
-    Public Dpi As Integer = 0        ' 0 = unknown (backups made before the scale was recorded)
-    Public WorkX As Integer = 0      ' work area (screen without taskbar); WorkW = 0 means unknown
+    Public Res As String                ' "2560x1440"
+    Public Dpi As Integer               ' display DPI: 96 = 100%, 120 = 125%
+    Public WorkX As Integer             ' work area: the screen without the taskbar
     Public WorkY As Integer = 0
     Public WorkW As Integer = 0
     Public WorkH As Integer = 0
@@ -1009,15 +981,14 @@ Friend NotInheritable Class ScreenInfo
         Return CInt(Math.Round(dpi * 100.0 / 96.0))
     End Function
 
-    ' "2560x1440 @ 125%" (or just the size when the scale is unknown, as in old backups)
+    ' "2560x1440 @ 125%"
     Public Shared Function ResText(ByVal res As String, ByVal dpi As Integer) As String
-        If dpi > 0 Then Return res & " @ " & Percent(dpi).ToString() & "%"
-        Return res
+        Return res & " @ " & Percent(dpi).ToString() & "%"
     End Function
 End Class
 
 Friend NotInheritable Class AppInfo
-    Public Const Version As String = "1.9"
+    Public Const Version As String = "1.0"
 
     ' The icon embedded in the .exe (used for the window and the taskbar)
     Public Shared Function WindowIcon() As Icon
@@ -1035,6 +1006,7 @@ Friend NotInheritable Class Store
     Public Shared ReadOnly CachePath As String = Path.Combine(BackupDir, "icons.cache")
     Public Shared ReadOnly SettingsPath As String = Path.Combine(BaseDir, "settings.json")
     Public Shared LastSavedCount As Integer = 0
+    Public Const FormatVersion As Integer = 1
 
     Public Shared Function ScreenText() As String
         Dim w As Integer = 0
@@ -1059,38 +1031,35 @@ Friend NotInheritable Class Store
 
     Public Shared Function ReadBackup(ByVal fp As String) As BackupData
         Dim d As Dictionary(Of String, Object) = Json.ReadObject(fp)
+        If d Is Nothing OrElse Json.GetInt(d, "Format") <> FormatVersion Then Throw New Exception(Loc.T("errFormat"))
+        Dim wd As Dictionary(Of String, Object) = Nothing
+        If d.ContainsKey("Work") Then wd = TryCast(d("Work"), Dictionary(Of String, Object))
+        Dim arr As System.Collections.IEnumerable = Nothing
+        If d.ContainsKey("Icons") Then arr = TryCast(d("Icons"), System.Collections.IEnumerable)
+
         Dim b As New BackupData()
         b.FilePath = fp
-        If d Is Nothing Then Return b
-        Dim res As String = Json.GetStr(d, "Screen")
-        If Not String.IsNullOrEmpty(res) Then b.Res = res
+        b.Res = Json.GetStr(d, "Screen")
         b.Created = Json.GetStr(d, "Created")
         b.Dpi = Json.GetInt(d, "Dpi")
-        If d.ContainsKey("Work") Then
-            Dim wd As Dictionary(Of String, Object) = TryCast(d("Work"), Dictionary(Of String, Object))
-            If wd IsNot Nothing Then
-                b.WorkX = Json.GetInt(wd, "X")
-                b.WorkY = Json.GetInt(wd, "Y")
-                b.WorkW = Json.GetInt(wd, "W")
-                b.WorkH = Json.GetInt(wd, "H")
+        If String.IsNullOrEmpty(b.Res) OrElse b.Dpi <= 0 OrElse wd Is Nothing OrElse arr Is Nothing Then Throw New Exception(Loc.T("errFormat"))
+        b.WorkX = Json.GetInt(wd, "X")
+        b.WorkY = Json.GetInt(wd, "Y")
+        b.WorkW = Json.GetInt(wd, "W")
+        b.WorkH = Json.GetInt(wd, "H")
+
+        For Each o As Object In arr
+            Dim e As Dictionary(Of String, Object) = TryCast(o, Dictionary(Of String, Object))
+            If e IsNot Nothing Then
+                Dim ic As New IconInfo()
+                ic.Name = Json.GetStr(e, "Name")
+                ic.Path = Json.GetStr(e, "Path")
+                ic.X = Json.GetInt(e, "X")
+                ic.Y = Json.GetInt(e, "Y")
+                If ic.Name IsNot Nothing AndAlso ic.Path IsNot Nothing Then b.Icons.Add(ic)
             End If
-        End If
-        If d.ContainsKey("Icons") Then
-            Dim arr As System.Collections.IEnumerable = TryCast(d("Icons"), System.Collections.IEnumerable)
-            If arr IsNot Nothing Then
-                For Each o As Object In arr
-                    Dim e As Dictionary(Of String, Object) = TryCast(o, Dictionary(Of String, Object))
-                    If e IsNot Nothing Then
-                        Dim ic As New IconInfo()
-                        ic.Name = Json.GetStr(e, "Name")
-                        ic.Path = Json.GetStr(e, "Path")
-                        ic.X = Json.GetInt(e, "X")
-                        ic.Y = Json.GetInt(e, "Y")
-                        If ic.Name IsNot Nothing Then b.Icons.Add(ic)
-                    End If
-                Next
-            End If
-        End If
+        Next
+
         If d.ContainsKey("Layout") Then
             Dim ld As Dictionary(Of String, Object) = TryCast(d("Layout"), Dictionary(Of String, Object))
             If ld IsNot Nothing Then
@@ -1105,7 +1074,6 @@ Friend NotInheritable Class Store
                 If lay.CellW > 0 AndAlso lay.CellH > 0 AndAlso lay.IconW > 0 AndAlso lay.IconH > 0 Then b.Layout = lay
             End If
         End If
-        IconKeys.Assign(b.Icons)
         Return b
     End Function
 
@@ -1113,10 +1081,10 @@ Friend NotInheritable Class Store
     ' a manual backup refreshes every picture, so fixes to shortcuts and thumbnails are picked up.
     Public Shared Function SaveBackup(ByVal prefix As String, Optional ByVal refreshIcons As Boolean = True, Optional ByVal preloaded As List(Of IconInfo) = Nothing) As String
         Dim icons As List(Of IconInfo) = preloaded
-        If icons Is Nothing Then icons = DeskIcons.GetIcons()
+        If icons Is Nothing Then icons = DesktopView.GetIcons()
         If icons.Count = 0 Then Throw New Exception(Loc.T("noIcons"))
         LastSavedCount = icons.Count
-        DeskIcons.ApplyShellIcons(icons, Not refreshIcons)
+        IconPictures.ApplyShellIcons(icons, Not refreshIcons)
         If Not Directory.Exists(BackupDir) Then Directory.CreateDirectory(BackupDir)
         Dim fp As String = Path.Combine(BackupDir, String.Format("{0} {1}.json", prefix, DateTime.Now.ToString("yyyyMMdd_HHmmss")))
         Dim items As New List(Of Object)
@@ -1129,6 +1097,7 @@ Friend NotInheritable Class Store
             items.Add(e)
         Next
         Dim o As New Dictionary(Of String, Object)
+        o("Format") = FormatVersion
         o("Created") = DateTime.Now.ToString("s")
         Dim sw As Integer = 0
         Dim sh As Integer = 0
@@ -1145,7 +1114,7 @@ Friend NotInheritable Class Store
         o("Work") = wk
         o("Icons") = items
         Try
-            Dim lay As LayoutInfo = DeskIcons.GetLayout(icons)
+            Dim lay As LayoutInfo = DesktopView.GetLayout(icons)
             If lay IsNot Nothing Then
                 Dim ld As New Dictionary(Of String, Object)
                 ld("CellW") = lay.CellW
@@ -1295,7 +1264,7 @@ End Class
 ' =====================================================================
 '  Desktop access through the desktop's own IFolderView (no memory of Explorer is touched)
 ' =====================================================================
-Friend NotInheritable Class FolderViewEngine
+Friend NotInheritable Class DesktopView
     Private Shared failLogged As Boolean = False
 
     Private Shared Function OpenView() As Object
@@ -1356,6 +1325,7 @@ Friend NotInheritable Class FolderViewEngine
                         ic.Name = PidlName(pidl, 0)                 ' SIGDN_NORMALDISPLAY: the text under the icon
                         ic.Path = PidlName(pidl, &H80028000)        ' SIGDN_DESKTOPABSOLUTEPARSING: the real path / ::{CLSID}
                         If ic.Name Is Nothing Then ic.Name = If(ic.Path, "?")
+                        If ic.Path Is Nothing Then ic.Path = ic.Name
                         ic.X = pt.x
                         ic.Y = pt.y
                         If keepPidls Then
@@ -1387,7 +1357,6 @@ Friend NotInheritable Class FolderViewEngine
         Dim fv As IFolderViewCom = DirectCast(OpenView(), IFolderViewCom)
         Dim cur As List(Of IconInfo) = Enumerate(fv, True)
         Try
-            IconKeys.Assign(cur)
             Dim idx As New CurIndex()
             idx.Build(cur)
             Dim pidls As New List(Of IntPtr)
@@ -1464,28 +1433,9 @@ Friend NotInheritable Class FolderViewEngine
 End Class
 
 ' =====================================================================
-'  Desktop icons: entry points, and the pictures shown in the preview
+'  Pictures of the icons (kept in icons.cache): system icon, shortcut arrow, thumbnail
 ' =====================================================================
-Friend NotInheritable Class DeskIcons
-    Public Shared Function AutoArrangeOn() As Boolean
-        Return FolderViewEngine.AutoArrangeOn()
-    End Function
-
-    Public Shared Function GetIcons() As List(Of IconInfo)
-        Dim r As List(Of IconInfo) = FolderViewEngine.GetIcons()
-        IconKeys.Assign(r)
-        Return r
-    End Function
-
-    ' Returns how many icons were moved
-    Public Shared Function SetIcons(ByVal saved As List(Of IconInfo)) As Integer
-        Return FolderViewEngine.SetIcons(saved)
-    End Function
-
-    Public Shared Function GetLayout(ByVal icons As List(Of IconInfo)) As LayoutInfo
-        Return FolderViewEngine.GetLayout(icons)
-    End Function
-
+Friend NotInheritable Class IconPictures
     Private Shared Function IconBitmap(ByVal himl As IntPtr, ByVal idx As Integer, ByVal flags As Integer) As Bitmap
         Dim h As IntPtr = Native.ImageList_GetIcon(himl, idx, flags)
         If h = IntPtr.Zero Then Return Nothing
@@ -1752,7 +1702,7 @@ End Class
 Friend NotInheritable Class Diff
     Public Shared Function CurrentMap() As CurIndex
         Try
-            Dim icons As List(Of IconInfo) = DeskIcons.GetIcons()
+            Dim icons As List(Of IconInfo) = DesktopView.GetIcons()
             If icons.Count = 0 Then Return Nothing
             Dim m As New CurIndex()
             m.Build(icons)
@@ -1816,14 +1766,6 @@ Friend NotInheritable Class Adapter
             Return CInt(Math.Round(Origin + (K0 + idx) * Pitch))
         End Function
     End Class
-
-    Private Shared Function ParseRes(ByVal res As String, ByRef w As Integer, ByRef h As Integer) As Boolean
-        Dim m As System.Text.RegularExpressions.Match = System.Text.RegularExpressions.Regex.Match(If(res, ""), "^(\d+)x(\d+)$")
-        If Not m.Success Then Return False
-        w = CInt(m.Groups(1).Value)
-        h = CInt(m.Groups(2).Value)
-        Return True
-    End Function
 
     ' smallest distance between two different positions, or the fallback when there is only one column/row
     Private Shared Function PitchFrom(ByVal vals As IEnumerable(Of Integer), ByVal fallback As Double) As Double
@@ -1893,7 +1835,7 @@ Friend NotInheritable Class Adapter
 
     Public Shared Function NeedsAdapt(ByVal d As BackupData, ByVal nowRes As String, ByVal nowDpi As Integer) As Boolean
         If d.Res <> nowRes Then Return True
-        If d.Dpi > 0 AndAlso nowDpi > 0 AndAlso d.Dpi <> nowDpi Then Return True
+        If d.Dpi <> nowDpi Then Return True
         Return False
     End Function
 
@@ -1906,11 +1848,11 @@ Friend NotInheritable Class Adapter
         ScreenInfo.Read(w, h, dpi)
         If Not NeedsAdapt(d, w.ToString() & "x" & h.ToString(), dpi) Then Return d
         Try
-            Dim cur As List(Of IconInfo) = DeskIcons.GetIcons()
+            Dim cur As List(Of IconInfo) = DesktopView.GetIcons()
             If cur.Count = 0 Then Return d
             Dim lay As LayoutInfo = Nothing
             Try
-                lay = DeskIcons.GetLayout(cur)
+                lay = DesktopView.GetLayout(cur)
             Catch
             End Try
             Return Adapt(d, cur, lay, w, h, dpi, ScreenInfo.WorkAreaNow())
@@ -1921,29 +1863,17 @@ Friend NotInheritable Class Adapter
     End Function
 
     Public Shared Function Adapt(ByVal d As BackupData, ByVal cur As List(Of IconInfo), ByVal curLay As LayoutInfo, ByVal nowW As Integer, ByVal nowH As Integer, ByVal nowDpi As Integer, ByVal workNow As Rectangle) As BackupData
-        Dim bw As Integer = 0
-        Dim bh As Integer = 0
-        If Not ParseRes(d.Res, bw, bh) Then Return d
-
-        ' work area of the backup (the whole screen for old backups)
-        Dim wxB As Double = 0
-        Dim wyB As Double = 0
-        Dim wwB As Double = bw
-        Dim whB As Double = bh
-        If d.WorkW > 0 AndAlso d.WorkH > 0 Then
-            wxB = d.WorkX
-            wyB = d.WorkY
-            wwB = d.WorkW
-            whB = d.WorkH
-        End If
+        ' work area of the backup
+        Dim wxB As Double = d.WorkX
+        Dim wyB As Double = d.WorkY
+        Dim wwB As Double = d.WorkW
+        Dim whB As Double = d.WorkH
 
         ' grid pitch of the backup (measured from its positions) and of the current desktop
-        Dim dpiB As Double = nowDpi
-        If d.Dpi > 0 Then dpiB = d.Dpi
+        Dim dpiB As Double = d.Dpi
         Dim pbx As Double = PitchFrom(d.Icons.Select(Function(i) i.X), 75 * dpiB / 96.0)
         Dim pby As Double = PitchFrom(d.Icons.Select(Function(i) i.Y), 80 * dpiB / 96.0)
-        Dim f As Double = 1.0
-        If d.Dpi > 0 AndAlso nowDpi > 0 Then f = nowDpi / CDbl(d.Dpi)
+        Dim f As Double = nowDpi / CDbl(d.Dpi)
         Dim pnx As Double = pbx * f
         Dim pny As Double = pby * f
         If curLay IsNot Nothing Then
@@ -2003,8 +1933,6 @@ Friend NotInheritable Class Adapter
             Dim a As New IconInfo()
             a.Name = src.Name
             a.Path = src.Path
-            a.NameKey = src.NameKey
-            a.Key = src.Key
             a.X = axNx.PosOf(cols(k))
             a.Y = axNy.PosOf(rows(k))
             res.Icons.Add(a)
@@ -2034,7 +1962,7 @@ Friend NotInheritable Class AutoBackup
         Dim cur As Integer = 0
         For n As Integer = 0 To 29
             Try
-                cur = DeskIcons.GetIcons().Count
+                cur = DesktopView.GetIcons().Count
             Catch
                 cur = 0
             End Try
@@ -2045,7 +1973,7 @@ Friend NotInheritable Class AutoBackup
         If cur <= 0 Then Return
 
         ' Skip if nothing changed since the latest automatic backup
-        Dim nowIcons As List(Of IconInfo) = DeskIcons.GetIcons()
+        Dim nowIcons As List(Of IconInfo) = DesktopView.GetIcons()
         Dim autos As List(Of FileInfo) = Store.ListBackups("Auto *.json")
         If autos.Count > 0 Then
             Try
@@ -2181,13 +2109,13 @@ Friend NotInheritable Class PreviewRenderer
         End If
 
         Dim dp As Double = Dpi()
-        If st.Data.Dpi > 0 Then dp = st.Data.Dpi / 96.0       ' the scale the backup was made at
+        dp = st.Data.Dpi / 96.0       ' the scale the backup was made at
         ' Exact desktop geometry: from the backup, else from the current desktop, else estimated
         Dim lay As LayoutInfo = st.Data.Layout
         If lay Is Nothing Then
             lay = st.CurLayout
             ' geometry of the current desktop, brought to the scale of the backup
-            If lay IsNot Nothing AndAlso st.Data.Dpi > 0 AndAlso st.CurDpi > 0 AndAlso st.Data.Dpi <> st.CurDpi Then lay = ScaleLayout(lay, st.Data.Dpi / CDbl(st.CurDpi))
+            If lay IsNot Nothing AndAlso st.CurDpi > 0 AndAlso st.Data.Dpi <> st.CurDpi Then lay = ScaleLayout(lay, st.Data.Dpi / CDbl(st.CurDpi))
         End If
         Dim cw As Double
         Dim ch As Double
@@ -2905,7 +2833,7 @@ Friend Class MainForm
 
     Private Sub UpdateInfo()
         Try
-            lblInfo.Text = Loc.T("info", DeskIcons.GetIcons().Count, Store.ScreenText(), ScreenInfo.Percent(Store.DpiNow()))
+            lblInfo.Text = Loc.T("info", DesktopView.GetIcons().Count, Store.ScreenText(), ScreenInfo.Percent(Store.DpiNow()))
         Catch
             lblInfo.Text = Loc.T("infoErr")
         End Try
@@ -2927,7 +2855,7 @@ Friend Class MainForm
                     Dim d As BackupData = Store.ReadBackup(fi.FullName)
                     meta(0) = d.Res
                     meta(1) = d.Icons.Count.ToString()
-                    If d.Dpi > 0 Then meta(2) = ScreenInfo.Percent(d.Dpi).ToString() & "%"
+                    meta(2) = ScreenInfo.Percent(d.Dpi).ToString() & "%"
                 Catch
                 End Try
                 metaCache(key) = meta
@@ -2996,7 +2924,7 @@ Friend Class MainForm
             st.CurDpi = Store.DpiNow()
             st.CurLayout = Nothing
             Try
-                st.CurLayout = DeskIcons.GetLayout(DeskIcons.GetIcons())
+                st.CurLayout = DesktopView.GetLayout(DesktopView.GetIcons())
             Catch
             End Try
             st.Stats = Nothing
@@ -3022,9 +2950,9 @@ Friend Class MainForm
         Dim fp As String = Store.SaveBackup("Icons")
         Dim n As Integer = Store.LastSavedCount
         Log(Loc.T("logSaved", n, Path.GetFileName(fp)))
-        If DeskIcons.LastNotes.Count > 0 Then
-            Log(Loc.T("logIconNotes", String.Join(", ", DeskIcons.LastNotes.Take(8).ToArray())))
-            ErrorLog.Note("Icons without an exact picture: " & String.Join(", ", DeskIcons.LastNotes.ToArray()))
+        If IconPictures.LastNotes.Count > 0 Then
+            Log(Loc.T("logIconNotes", String.Join(", ", IconPictures.LastNotes.Take(8).ToArray())))
+            ErrorLog.Note("Icons without an exact picture: " & String.Join(", ", IconPictures.LastNotes.ToArray()))
         End If
         RefreshList()
         UpdateInfo()
@@ -3047,7 +2975,7 @@ Friend Class MainForm
     End Sub
 
     Private Sub DoRestore(ByVal fp As String)
-        If DeskIcons.AutoArrangeOn() Then Throw New Exception(Loc.T("autoArr"))
+        If DesktopView.AutoArrangeOn() Then Throw New Exception(Loc.T("autoArr"))
         Dim d As BackupData = Adapter.MaybeAdapt(Store.ReadBackup(fp))
         Dim msg As String = Loc.T("confirm", Path.GetFileName(fp))
         Dim cur As CurIndex = Diff.CurrentMap()
@@ -3063,12 +2991,12 @@ Friend Class MainForm
         Dim nowRes As String = Store.ScreenText()
         If d.Res <> nowRes Then msg = msg & Loc.T("resWarn", d.Res, nowRes)
         Dim nowDpi As Integer = Store.DpiNow()
-        If d.Dpi > 0 AndAlso nowDpi > 0 AndAlso d.Dpi <> nowDpi Then msg = msg & Loc.T("dpiWarn", ScreenInfo.Percent(d.Dpi), ScreenInfo.Percent(nowDpi))
+        If d.Dpi <> nowDpi Then msg = msg & Loc.T("dpiWarn", ScreenInfo.Percent(d.Dpi), ScreenInfo.Percent(nowDpi))
         If MessageBox.Show(Me, msg, Loc.T("restoreT"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
 
         Store.SaveBackup("Pre-restore", False)
 
-        Dim moved As Integer = DeskIcons.SetIcons(d.Icons)
+        Dim moved As Integer = DesktopView.SetIcons(d.Icons)
         Dim missing As Integer = d.Icons.Count - moved
         Dim note As String = ""
         If missing > 0 Then note = Loc.T("logMissing", missing)
