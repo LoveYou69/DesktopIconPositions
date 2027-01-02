@@ -163,6 +163,7 @@ Friend Module Native
     Declare Unicode Function SHCreateItemFromParsingName Lib "shell32.dll" (ByVal path As String, ByVal pbc As IntPtr, ByRef riid As Guid, ByRef ppv As IntPtr) As Integer
     Declare Function DeleteObject Lib "gdi32.dll" (ByVal h As IntPtr) As Boolean
     Declare Function SetThreadDpiAwarenessContext Lib "user32.dll" (ByVal ctx As IntPtr) As IntPtr
+    Declare Unicode Function SendMessageStr Lib "user32.dll" Alias "SendMessageW" (ByVal hWnd As IntPtr, ByVal msg As Integer, ByVal wParam As IntPtr, ByVal lParam As String) As IntPtr
     Declare Function GetSystemMetrics Lib "user32.dll" (ByVal index As Integer) As Integer
     Declare Function SystemParametersInfo Lib "user32.dll" Alias "SystemParametersInfoW" (ByVal action As Integer, ByVal param As Integer, ByRef rc As RECTI, ByVal winIni As Integer) As Integer
     Declare Function MonitorFromWindow Lib "user32.dll" (ByVal hwnd As IntPtr, ByVal flags As UInteger) As IntPtr
@@ -198,13 +199,8 @@ Friend NotInheritable Class Loc
         EN("btnBrowse") = "Restore from file..."
         EN("btnFolder") = "Open folder"
         EN("btnDelete") = "Delete selected"
-        EN("btnLang") = "Language ▾"
         EN("btnZoom") = "Enlarge preview"
-        EN("colFile") = "File"
-        EN("colDate") = "Date"
         EN("colCount") = "Icons"
-        EN("colRes") = "Resolution"
-        EN("colScale") = "Scale"
         EN("dpiWarn") = vbLf & vbLf & "Warning: this backup was made at {0}% display scale, but the current scale is {1}%. Positions are in pixels, so icons may not line up with the grid."
         EN("logFolder") = "Backup folder: {0}"
         EN("logSaved") = "Saved {0} icons: {1}"
@@ -215,7 +211,6 @@ Friend NotInheritable Class Loc
         EN("errTitle") = "Error"
         EN("noIcons") = "No icons were found on the desktop."
         EN("autoArr") = "'Auto arrange icons' is turned on. Right-click the desktop > View > Auto arrange icons (it must be unchecked) and try again."
-        EN("confirm") = "Restore positions from:" & vbLf & "{0}" & vbLf & vbLf & "A backup of the current positions will be made first."
         EN("resWarn") = vbLf & vbLf & "Warning: this backup was made at resolution {0}, but the current resolution is {1}."
         EN("restoreT") = "Restore"
         EN("selectFirst") = "Select a backup from the list first."
@@ -236,9 +231,6 @@ Friend NotInheritable Class Loc
         EN("legendFrom") = "Current position"
         EN("legendMissing") = "Not on desktop"
         EN("logIconNotes") = "Icons without an exact picture: {0}"
-        EN("theme_auto") = "Theme: Auto"
-        EN("theme_dark") = "Theme: Dark"
-        EN("theme_light") = "Theme: Light"
         EN("errLogHint") = "Details were saved to: {0}"
         EN("errFormat") = "This file is not a backup made by this version of the program."
         EN("errDesktop") = "The desktop could not be read (details in the error log)."
@@ -251,6 +243,31 @@ Friend NotInheritable Class Loc
         EN("adaptInfo") = vbLf & vbLf & "The backup was made at {0}. Positions will be adjusted to the current {1}."
         EN("capAdapted") = "adapted from {0}"
         EN("btnAbout") = "About"
+        EN("btnSettings") = "⚙ Settings"
+        EN("settingsTitle") = "Settings"
+        EN("lblTheme") = "Theme"
+        EN("optAuto") = "Auto (follows Windows)"
+        EN("optDark") = "Dark"
+        EN("optLight") = "Light"
+        EN("colWhen") = "When"
+        EN("colType") = "Type"
+        EN("colScreen") = "Screen"
+        EN("typeManual") = "Manual"
+        EN("typeAuto") = "Automatic"
+        EN("typePre") = "Before restore"
+        EN("typeImported") = "Imported"
+        EN("today") = "Today {0}"
+        EN("yesterday") = "Yesterday {0}"
+        EN("searchHint") = "Search backups (Ctrl+F)"
+        EN("emptyList") = "No backups yet." & vbLf & vbLf & "Press 'Save positions' (Ctrl+S) to make the first one."
+        EN("emptyFilter") = "No backups match your search."
+        EN("previewEmpty") = "No backups yet. Press 'Save positions' to make the first one."
+        EN("bannerRestore") = "Restore {0}? A backup of the current positions is made first."
+        EN("btnUndo") = "Undo"
+        EN("logUndo") = "Undone: {0} icons moved back."
+        EN("logImported") = "Imported: {0}"
+        EN("statusHistory") = "History"
+        EN("historyTitle") = "History"
         EN("aboutTitle") = "About"
         EN("aboutText") = "Desktop Icon Positions {0}" & vbLf & vbLf & "Saves the positions of your desktop icons and restores them when needed." & vbLf & vbLf & "Portable: backups and settings are stored next to the program, in:" & vbLf & "{1}" & vbLf & vbLf & "Error log: {2}"
 
@@ -262,13 +279,8 @@ Friend NotInheritable Class Loc
         EL("btnBrowse") = "Επαναφορά από αρχείο..."
         EL("btnFolder") = "Άνοιγμα φακέλου"
         EL("btnDelete") = "Διαγραφή επιλεγμένου"
-        EL("btnLang") = "Γλώσσα ▾"
         EL("btnZoom") = "Μεγέθυνση προεπισκόπησης"
-        EL("colFile") = "Αρχείο"
-        EL("colDate") = "Ημερομηνία"
         EL("colCount") = "Εικονίδια"
-        EL("colRes") = "Ανάλυση"
-        EL("colScale") = "Κλίμακα"
         EL("dpiWarn") = vbLf & vbLf & "Προσοχή: το backup έγινε με κλίμακα οθόνης {0}%, ενώ τώρα έχεις {1}%. Οι θέσεις είναι σε pixel, οπότε τα εικονίδια μπορεί να μη ευθυγραμμίζονται με το πλέγμα."
         EL("logFolder") = "Φάκελος backup: {0}"
         EL("logSaved") = "Αποθηκεύτηκαν {0} εικονίδια: {1}"
@@ -279,7 +291,6 @@ Friend NotInheritable Class Loc
         EL("errTitle") = "Σφάλμα"
         EL("noIcons") = "Δεν βρέθηκαν εικονίδια στην επιφάνεια εργασίας."
         EL("autoArr") = "Είναι ενεργό το 'Αυτόματη τακτοποίηση εικονιδίων'. Κάνε δεξί κλικ στην επιφάνεια εργασίας > Προβολή > Αυτόματη τακτοποίηση εικονιδίων (να είναι απενεργοποιημένο) και ξαναδοκίμασε."
-        EL("confirm") = "Επαναφορά θέσεων από:" & vbLf & "{0}" & vbLf & vbLf & "Πριν την επαναφορά θα γίνει αυτόματο backup των τωρινών θέσεων."
         EL("resWarn") = vbLf & vbLf & "Προσοχή: το backup είναι από ανάλυση {0}, ενώ τώρα έχεις {1}."
         EL("restoreT") = "Επαναφορά"
         EL("selectFirst") = "Διάλεξε πρώτα ένα backup από τη λίστα."
@@ -300,9 +311,6 @@ Friend NotInheritable Class Loc
         EL("legendFrom") = "Τωρινή θέση"
         EL("legendMissing") = "Δεν υπάρχει τώρα"
         EL("logIconNotes") = "Εικονίδια χωρίς ακριβή εικόνα: {0}"
-        EL("theme_auto") = "Θέμα: Αυτόματο"
-        EL("theme_dark") = "Θέμα: Σκούρο"
-        EL("theme_light") = "Θέμα: Φωτεινό"
         EL("errLogHint") = "Οι λεπτομέρειες αποθηκεύτηκαν στο: {0}"
         EL("errFormat") = "Το αρχείο δεν είναι backup αυτής της έκδοσης του προγράμματος."
         EL("errDesktop") = "Η επιφάνεια εργασίας δεν μπόρεσε να διαβαστεί (λεπτομέρειες στο αρχείο σφαλμάτων)."
@@ -315,6 +323,31 @@ Friend NotInheritable Class Loc
         EL("adaptInfo") = vbLf & vbLf & "Το backup έγινε σε {0}. Οι θέσεις θα προσαρμοστούν στο τωρινό {1}."
         EL("capAdapted") = "προσαρμοσμένο από {0}"
         EL("btnAbout") = "Σχετικά"
+        EL("btnSettings") = "⚙ Ρυθμίσεις"
+        EL("settingsTitle") = "Ρυθμίσεις"
+        EL("lblTheme") = "Θέμα"
+        EL("optAuto") = "Αυτόματο (όπως τα Windows)"
+        EL("optDark") = "Σκούρο"
+        EL("optLight") = "Φωτεινό"
+        EL("colWhen") = "Πότε"
+        EL("colType") = "Τύπος"
+        EL("colScreen") = "Οθόνη"
+        EL("typeManual") = "Χειροκίνητο"
+        EL("typeAuto") = "Αυτόματο"
+        EL("typePre") = "Πριν την επαναφορά"
+        EL("typeImported") = "Εισαγμένο"
+        EL("today") = "Σήμερα {0}"
+        EL("yesterday") = "Χθες {0}"
+        EL("searchHint") = "Αναζήτηση backups (Ctrl+F)"
+        EL("emptyList") = "Δεν υπάρχουν backups ακόμα." & vbLf & vbLf & "Πάτα «Αποθήκευση θέσεων» (Ctrl+S) για το πρώτο."
+        EL("emptyFilter") = "Κανένα backup δεν ταιριάζει με την αναζήτηση."
+        EL("previewEmpty") = "Δεν υπάρχουν backups ακόμα. Πάτα «Αποθήκευση θέσεων» για το πρώτο."
+        EL("bannerRestore") = "Επαναφορά από {0}; Πρώτα γίνεται backup των τωρινών θέσεων."
+        EL("btnUndo") = "Αναίρεση"
+        EL("logUndo") = "Αναίρεση: {0} εικονίδια επέστρεψαν."
+        EL("logImported") = "Εισαγωγή: {0}"
+        EL("statusHistory") = "Ιστορικό"
+        EL("historyTitle") = "Ιστορικό"
         EL("aboutTitle") = "Σχετικά"
         EL("aboutText") = "Desktop Icon Positions {0}" & vbLf & vbLf & "Αποθηκεύει τις θέσεις των εικονιδίων της επιφάνειας εργασίας και τις επαναφέρει όταν χρειάζεται." & vbLf & vbLf & "Φορητό: τα backups και οι ρυθμίσεις αποθηκεύονται δίπλα στο πρόγραμμα, στον φάκελο:" & vbLf & "{1}" & vbLf & vbLf & "Αρχείο σφαλμάτων: {2}"
     End Sub
@@ -623,6 +656,76 @@ End Class
 ' =====================================================================
 '  Files: everything lives next to the program (portable)
 ' =====================================================================
+Friend Class DarkColors
+    Inherits ProfessionalColorTable
+
+    Public Overrides ReadOnly Property ToolStripDropDownBackground As Color
+        Get
+            Return Color.FromArgb(44, 47, 55)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property ImageMarginGradientBegin As Color
+        Get
+            Return Color.FromArgb(44, 47, 55)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property ImageMarginGradientMiddle As Color
+        Get
+            Return Color.FromArgb(44, 47, 55)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property ImageMarginGradientEnd As Color
+        Get
+            Return Color.FromArgb(44, 47, 55)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property MenuBorder As Color
+        Get
+            Return Color.FromArgb(84, 90, 104)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property MenuItemBorder As Color
+        Get
+            Return Color.FromArgb(84, 90, 104)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property MenuItemSelected As Color
+        Get
+            Return Color.FromArgb(66, 71, 84)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property MenuItemSelectedGradientBegin As Color
+        Get
+            Return Color.FromArgb(66, 71, 84)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property MenuItemSelectedGradientEnd As Color
+        Get
+            Return Color.FromArgb(66, 71, 84)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property SeparatorDark As Color
+        Get
+            Return Color.FromArgb(84, 90, 104)
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property SeparatorLight As Color
+        Get
+            Return Color.FromArgb(44, 47, 55)
+        End Get
+    End Property
+End Class
+
 Friend NotInheritable Class Theme
     Public Shared Dark As Boolean = False
     Private Shared ReadOnly styledTips As New List(Of ToolTip)
@@ -711,8 +814,19 @@ Friend NotInheritable Class Theme
             WinTheme(t)
         ElseIf TypeOf c Is ListView Then
             StyleList(DirectCast(c, ListView))
+        ElseIf TypeOf c Is ListBox Then
+            c.BackColor = InputBackC()
+            c.ForeColor = InputTextC()
+            WinTheme(c)
         ElseIf TypeOf c Is SplitContainer Then
             c.BackColor = SplitC()
+        ElseIf Object.Equals(c.Tag, "banner") Then
+            If TypeOf c Is Label Then
+                c.BackColor = Color.Transparent
+            Else
+                c.BackColor = BannerC()
+            End If
+            c.ForeColor = TextC()
         Else
             c.BackColor = BackC()
             c.ForeColor = TextC()
@@ -802,7 +916,38 @@ Friend NotInheritable Class Theme
         AddHandler lv.LostFocus, Sub(s As Object, e As EventArgs) lv.Invalidate()
     End Sub
 
+    Private Shared Function BannerC() As Color
+        If Dark Then Return Color.FromArgb(38, 58, 92)
+        Return Color.FromArgb(222, 236, 252)
+    End Function
+
+    ' Menus that pop up (right-click on the list) in the current theme
+    Public Shared Sub StyleMenu(ByVal m As ContextMenuStrip)
+        If Dark Then
+            m.Renderer = New ToolStripProfessionalRenderer(New DarkColors())
+            m.BackColor = Color.FromArgb(44, 47, 55)
+            m.ForeColor = Color.FromArgb(230, 232, 238)
+        Else
+            m.Renderer = New ToolStripProfessionalRenderer()
+            m.BackColor = SystemColors.Control
+            m.ForeColor = SystemColors.ControlText
+        End If
+        For Each it As ToolStripItem In m.Items
+            it.ForeColor = m.ForeColor
+        Next
+    End Sub
+
     Private Shared Sub StyleButton(ByVal b As Button)
+        If Object.Equals(b.Tag, "primary") Then
+            ' the main action keeps the same blue in both themes
+            b.FlatStyle = FlatStyle.Flat
+            b.FlatAppearance.BorderSize = 0
+            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(28, 140, 228)
+            b.FlatAppearance.MouseDownBackColor = Color.FromArgb(0, 96, 176)
+            b.BackColor = Color.FromArgb(0, 120, 212)
+            b.ForeColor = Color.White
+            Return
+        End If
         If Dark Then
             b.FlatStyle = FlatStyle.Flat
             b.FlatAppearance.BorderSize = 1
@@ -2015,6 +2160,7 @@ Friend Class PreviewState
     Public Stats As DiffStats
     Public CurLayout As LayoutInfo
     Public CurDpi As Integer = 0
+    Public NoBackups As Boolean = False      ' there are no backups at all
     Public ShowDiff As Boolean = True
 End Class
 
@@ -2074,7 +2220,7 @@ Friend NotInheritable Class PreviewRenderer
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
                 g.Clear(Color.FromArgb(28, 31, 38))
                 If st.Data Is Nothing Then
-                    DrawHint(g, w, h)
+                    DrawHint(g, w, h, st.NoBackups)
                 Else
                     DrawDesktop(g, st, w, h, rects)
                 End If
@@ -2086,13 +2232,13 @@ Friend NotInheritable Class PreviewRenderer
         Return bmp
     End Function
 
-    Private Shared Sub DrawHint(ByVal g As Graphics, ByVal w As Integer, ByVal h As Integer)
+    Private Shared Sub DrawHint(ByVal g As Graphics, ByVal w As Integer, ByVal h As Integer, ByVal noBackups As Boolean)
         Using f As New Font("Segoe UI", 10.0F)
             Using b As New SolidBrush(Color.FromArgb(150, 155, 165))
                 Using sf As New StringFormat()
                     sf.Alignment = StringAlignment.Center
                     sf.LineAlignment = StringAlignment.Center
-                    g.DrawString(Loc.T("previewHint"), f, b, New RectangleF(10.0F, 0.0F, CSng(w - 20), CSng(h)), sf)
+                    g.DrawString(Loc.T(If(noBackups, "previewEmpty", "previewHint")), f, b, New RectangleF(10.0F, 0.0F, CSng(w - 20), CSng(h)), sf)
                 End Using
             End Using
         End Using
@@ -2385,59 +2531,112 @@ Friend Class LangItem
     End Function
 End Class
 
-Friend Class LanguageForm
+Friend Class SettingsForm
     Inherits Form
 
     Private ReadOnly lst As New ListBox()
+    Private ReadOnly rbAuto As New RadioButton()
+    Private ReadOnly rbDark As New RadioButton()
+    Private ReadOnly rbLight As New RadioButton()
+    Private ReadOnly chkAutoBackup As New CheckBox()
+    Private ReadOnly chkAdaptPos As New CheckBox()
+    Private ReadOnly btnExport As New Button()
+    Private ReadOnly btnFolder As New Button()
+    Private ReadOnly btnAbout As New Button()
     Private ReadOnly btnOk As New Button()
     Private ReadOnly btnCancel As New Button()
-    Private ReadOnly btnExport As New Button()
-    Public SelectedCode As String = Nothing
+    Public ResultLang As String
+    Public ResultTheme As String
+    Public ResultAuto As Boolean
+    Public ResultAdapt As Boolean
 
-    Public Sub New()
+    Public Sub New(ByVal lang As String, ByVal themeMode As String, ByVal autoOn As Boolean, ByVal adaptOn As Boolean)
         Loc.LoadExternal()
-        Me.Text = Loc.T("langTitle")
+        ResultLang = lang
+        ResultTheme = themeMode
+        ResultAuto = autoOn
+        ResultAdapt = adaptOn
+
+        Me.Text = Loc.T("settingsTitle")
         Me.FormBorderStyle = FormBorderStyle.FixedDialog
         Me.MaximizeBox = False
         Me.MinimizeBox = False
         Me.ShowInTaskbar = False
         Me.StartPosition = FormStartPosition.CenterParent
-        Me.ClientSize = New Size(400, 330)
+        Me.ClientSize = New Size(470, 490)
         Me.Font = New Font("Segoe UI", 9.5F)
         Dim ico As Icon = AppInfo.WindowIcon()
         If ico IsNot Nothing Then Me.Icon = ico
 
-        lst.Location = New Point(12, 12)
-        lst.Size = New Size(376, 250)
+        Dim lblLang As New Label()
+        lblLang.Text = Loc.T("langTitle")
+        lblLang.Location = New Point(12, 12)
+        lblLang.Size = New Size(440, 22)
+
+        lst.Location = New Point(12, 36)
+        lst.Size = New Size(446, 130)
         lst.IntegralHeight = False
         For Each code As String In Loc.Codes()
             Dim it As New LangItem()
             it.Code = code
             it.Title = Loc.DisplayName(code)
             lst.Items.Add(it)
-            If String.Equals(code, Loc.Lang, StringComparison.OrdinalIgnoreCase) Then lst.SelectedItem = it
+            If String.Equals(code, lang, StringComparison.OrdinalIgnoreCase) Then lst.SelectedItem = it
         Next
 
         btnExport.Text = Loc.T("langExport")
-        btnExport.Location = New Point(12, 276)
-        btnExport.Size = New Size(200, 34)
+        btnExport.Location = New Point(12, 172)
+        btnExport.Size = New Size(260, 32)
+
+        Dim lblTheme As New Label()
+        lblTheme.Text = Loc.T("lblTheme")
+        lblTheme.Location = New Point(12, 220)
+        lblTheme.Size = New Size(440, 22)
+
+        rbAuto.Text = Loc.T("optAuto")
+        rbAuto.Location = New Point(12, 246)
+        rbAuto.Size = New Size(240, 24)
+        rbDark.Text = Loc.T("optDark")
+        rbDark.Location = New Point(258, 246)
+        rbDark.Size = New Size(90, 24)
+        rbLight.Text = Loc.T("optLight")
+        rbLight.Location = New Point(354, 246)
+        rbLight.Size = New Size(100, 24)
+        rbAuto.Checked = (themeMode <> "dark" AndAlso themeMode <> "light")
+        rbDark.Checked = (themeMode = "dark")
+        rbLight.Checked = (themeMode = "light")
+
+        chkAutoBackup.Text = Loc.T("chkAuto")
+        chkAutoBackup.Location = New Point(12, 290)
+        chkAutoBackup.Size = New Size(446, 24)
+        chkAutoBackup.Checked = autoOn
+        chkAdaptPos.Text = Loc.T("chkAdapt")
+        chkAdaptPos.Location = New Point(12, 320)
+        chkAdaptPos.Size = New Size(446, 24)
+        chkAdaptPos.Checked = adaptOn
+
+        btnFolder.Text = Loc.T("btnFolder")
+        btnFolder.Location = New Point(12, 366)
+        btnFolder.Size = New Size(200, 32)
+        btnAbout.Text = Loc.T("btnAbout")
+        btnAbout.Location = New Point(220, 366)
+        btnAbout.Size = New Size(140, 32)
+
         btnOk.Text = Loc.T("btnOk")
-        btnOk.Location = New Point(220, 276)
-        btnOk.Size = New Size(80, 34)
+        btnOk.Location = New Point(280, 440)
+        btnOk.Size = New Size(86, 34)
         btnOk.DialogResult = DialogResult.OK
+        btnOk.Tag = "primary"
         btnCancel.Text = Loc.T("btnCancel")
-        btnCancel.Location = New Point(308, 276)
-        btnCancel.Size = New Size(80, 34)
+        btnCancel.Location = New Point(374, 440)
+        btnCancel.Size = New Size(84, 34)
         btnCancel.DialogResult = DialogResult.Cancel
         Me.AcceptButton = btnOk
         Me.CancelButton = btnCancel
-        Me.Controls.AddRange(New Control() {lst, btnExport, btnOk, btnCancel})
 
-        AddHandler btnOk.Click, Sub(s As Object, e As EventArgs) PickSelected()
-        AddHandler lst.DoubleClick, Sub(s As Object, e As EventArgs)
-                                        PickSelected()
-                                        Me.DialogResult = DialogResult.OK
-                                    End Sub
+        Me.Controls.AddRange(New Control() {lblLang, lst, btnExport, lblTheme, rbAuto, rbDark, rbLight, chkAutoBackup, chkAdaptPos, btnFolder, btnAbout, btnOk, btnCancel})
+
+        AddHandler btnOk.Click, Sub(s As Object, e As EventArgs) Collect()
         AddHandler btnExport.Click, Sub(s As Object, e As EventArgs)
                                         Try
                                             Dim fp As String = Loc.ExportTemplate()
@@ -2448,13 +2647,73 @@ Friend Class LanguageForm
                                             MessageBox.Show(Me, ex.Message, Loc.T("errTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error)
                                         End Try
                                     End Sub
-        If Theme.Dark Then Theme.Apply(Me)
+        AddHandler btnFolder.Click, Sub(s As Object, e As EventArgs)
+                                        Try
+                                            If Not Directory.Exists(Store.BackupDir) Then Directory.CreateDirectory(Store.BackupDir)
+                                            System.Diagnostics.Process.Start("explorer.exe", """" & Store.BackupDir & """")
+                                        Catch ex As Exception
+                                            ErrorLog.Write("The backup folder could not be opened", ex)
+                                        End Try
+                                    End Sub
+        AddHandler btnAbout.Click, Sub(s As Object, e As EventArgs)
+                                       MessageBox.Show(Me, Loc.T("aboutText", AppInfo.Version, Store.BaseDir, ErrorLog.LogPath), Loc.T("aboutTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+                                   End Sub
+        Theme.Apply(Me)
     End Sub
 
-    Private Sub PickSelected()
+    Private Sub Collect()
         Dim it As LangItem = TryCast(lst.SelectedItem, LangItem)
-        If it IsNot Nothing Then SelectedCode = it.Code
+        If it IsNot Nothing Then ResultLang = it.Code
+        If rbDark.Checked Then
+            ResultTheme = "dark"
+        ElseIf rbLight.Checked Then
+            ResultTheme = "light"
+        Else
+            ResultTheme = "auto"
+        End If
+        ResultAuto = chkAutoBackup.Checked
+        ResultAdapt = chkAdaptPos.Checked
     End Sub
+End Class
+
+Friend Class HistoryForm
+    Inherits Form
+
+    Public Sub New(ByVal lines As List(Of String))
+        Me.Text = Loc.T("historyTitle")
+        Me.StartPosition = FormStartPosition.CenterParent
+        Me.ClientSize = New Size(760, 420)
+        Me.MinimumSize = New Size(400, 240)
+        Me.Font = New Font("Segoe UI", 9.5F)
+        Me.ShowInTaskbar = False
+        Me.KeyPreview = True
+        Dim ico As Icon = AppInfo.WindowIcon()
+        If ico IsNot Nothing Then Me.Icon = ico
+        Dim tb As New TextBox()
+        tb.Multiline = True
+        tb.ReadOnly = True
+        tb.ScrollBars = ScrollBars.Vertical
+        tb.Dock = DockStyle.Fill
+        tb.Text = String.Join(vbCrLf, lines.ToArray())
+        Me.Controls.Add(tb)
+        Theme.Apply(Me)
+        AddHandler Me.Shown, Sub(s As Object, e As EventArgs)
+                                 tb.SelectionStart = tb.TextLength
+                                 tb.SelectionLength = 0
+                                 tb.ScrollToCaret()
+                             End Sub
+        AddHandler Me.KeyDown, Sub(s As Object, e As KeyEventArgs)
+                                   If e.KeyCode = Keys.Escape Then Me.Close()
+                               End Sub
+    End Sub
+End Class
+
+Friend Class BackupEntry
+    Public FilePath As String
+    Public Time As DateTime
+    Public TypeKey As String
+    Public Count As String
+    Public ScreenText As String
 End Class
 
 ' =====================================================================
@@ -2468,51 +2727,71 @@ Friend Class MainForm
 
     Private pnlTop As Panel
     Private lblInfo As Label
+    Private btnSettings As Button
     Private btnBackup As Button
     Private btnRestore As Button
     Private btnBrowse As Button
     Private btnZoom As Button
-    Private btnLang As Button
-    Private btnAbout As Button
-    Private btnTheme As Button
+    Private pnlStatus As Panel
+    Private lblStatus As Label
+    Private lblHistory As Label
     Private split As SplitContainer
+    Private txtSearch As TextBox
     Private lvBackups As ListView
-    Private pnlLeftBottom As Panel
+    Private lblEmpty As Label
+    Private pnlListButtons As Panel
     Private btnFolder As Button
     Private btnDelete As Button
-    Private chkAuto As CheckBox
-    Private chkAdapt As CheckBox
-    Private txtLog As TextBox
+    Private ctxList As ContextMenuStrip
+    Private miRestore As ToolStripMenuItem
+    Private miDelete As ToolStripMenuItem
+    Private miFolder As ToolStripMenuItem
     Private picPreview As PictureBox
     Private pnlCap As Panel
     Private lblCap As Label
     Private chkDiff As CheckBox
+    Private pnlConfirm As Panel
+    Private lblConfirm As Label
+    Private btnYes As Button
+    Private btnNo As Button
     Private tip As ToolTip
 
     Private st As New PreviewState()
     Private lastPrev As DateTime = DateTime.Now
     Private suppress As Boolean = False
     Private redrawTimer As Timer
+    Private bannerTimer As Timer
     Private lastRedraw As DateTime = DateTime.MinValue
     Private redrawFailed As Boolean = False
     Private rawBackup As BackupData
     Private cachedPath As String = ""
     Private cachedStamp As DateTime = DateTime.MinValue
+    Private shownPath As String = ""
     Private ReadOnly metaCache As New Dictionary(Of String, String())
+    Private ReadOnly entries As New List(Of BackupEntry)
+    Private ReadOnly history As New List(Of String)
+    Private fitting As Boolean = False
+
+    ' restore flow: 0 = nothing shown, 1 = asking, 2 = done (with Undo)
+    Private bannerMode As Integer = 0
+    Private pendingData As BackupData
+    Private undoPath As String
 
     Public Sub New()
-        Me.ClientSize = New Size(1200, 620)
-        Me.MinimumSize = New Size(1000, 520)
+        Me.ClientSize = New Size(1200, 640)
+        Me.MinimumSize = New Size(1000, 560)
         Me.StartPosition = FormStartPosition.CenterScreen
         Me.Font = New Font("Segoe UI", 9.5F)
-        Dim ico2 As Icon = AppInfo.WindowIcon()
-        If ico2 IsNot Nothing Then Me.Icon = ico2
+        Me.KeyPreview = True
+        Dim ico As Icon = AppInfo.WindowIcon()
+        If ico IsNot Nothing Then Me.Icon = ico
 
         st.ShowDiff = AppSettings.ShowDiff
         BuildUi()
         WireEvents()
         RestoreWindow()
-        If Theme.Dark Then Theme.Apply(Me)
+        Theme.Apply(Me)
+        Theme.StyleMenu(ctxList)
         Theme.StyleToolTip(tip)
 
         ApplyLang(False)
@@ -2531,23 +2810,42 @@ Friend Class MainForm
     Private Sub BuildUi()
         tip = New ToolTip()
 
-        ' Top bar
+        ' ---- top bar: the main actions ----
         pnlTop = New Panel()
         pnlTop.Dock = DockStyle.Top
-        pnlTop.Height = 90
+        pnlTop.Height = 84
         lblInfo = New Label()
         lblInfo.Location = New Point(15, 10)
-        lblInfo.Size = New Size(1100, 22)
-        btnBackup = MakeButton(15, 40, 160, 36)
-        btnRestore = MakeButton(185, 40, 180, 36)
-        btnBrowse = MakeButton(375, 40, 190, 36)
-        btnZoom = MakeButton(575, 40, 190, 36)
-        btnLang = MakeButton(1095, 40, 90, 36)
-        btnAbout = MakeButton(995, 40, 90, 36)
-        btnTheme = MakeButton(0, 5, 150, 28)
-        pnlTop.Controls.AddRange(New Control() {lblInfo, btnBackup, btnRestore, btnBrowse, btnZoom, btnAbout, btnLang, btnTheme})
+        lblInfo.Size = New Size(900, 22)
+        lblInfo.AutoEllipsis = True
+        btnSettings = MakeButton(0, 5, 150, 28)
+        btnBackup = MakeButton(15, 42, 180, 36)
+        btnRestore = MakeButton(205, 42, 200, 36)
+        btnRestore.Tag = "primary"
+        btnBrowse = MakeButton(415, 42, 200, 36)
+        btnZoom = MakeButton(625, 42, 200, 36)
+        pnlTop.Controls.AddRange(New Control() {lblInfo, btnSettings, btnBackup, btnRestore, btnBrowse, btnZoom})
 
-        ' Splitter: left = backups, right = preview
+        ' ---- status bar ----
+        pnlStatus = New Panel()
+        pnlStatus.Dock = DockStyle.Bottom
+        pnlStatus.Height = 28
+        lblStatus = New Label()
+        lblStatus.Dock = DockStyle.Fill
+        lblStatus.TextAlign = ContentAlignment.MiddleLeft
+        lblStatus.AutoEllipsis = True
+        lblStatus.Padding = New Padding(12, 0, 0, 0)
+        lblStatus.Cursor = Cursors.Hand
+        lblHistory = New Label()
+        lblHistory.Dock = DockStyle.Right
+        lblHistory.Width = 120
+        lblHistory.TextAlign = ContentAlignment.MiddleRight
+        lblHistory.Padding = New Padding(0, 0, 14, 0)
+        lblHistory.Cursor = Cursors.Hand
+        pnlStatus.Controls.Add(lblStatus)
+        pnlStatus.Controls.Add(lblHistory)
+
+        ' ---- splitter: left = backups, right = preview ----
         split = New SplitContainer()
         split.Dock = DockStyle.Fill
         split.SplitterWidth = 7
@@ -2565,33 +2863,39 @@ Friend Class MainForm
         Dim rowHeight As New ImageList()
         rowHeight.ImageSize = New Size(1, 30)
         lvBackups.SmallImageList = rowHeight
-        lvBackups.Columns.Add("", 230)
-        lvBackups.Columns.Add("", 160)
-        lvBackups.Columns.Add("", 60)
-        lvBackups.Columns.Add("", 105)
-        lvBackups.Columns.Add("", 80)
+        lvBackups.Columns.Add("", 170)
+        lvBackups.Columns.Add("", 130)
+        lvBackups.Columns.Add("", 70)
+        lvBackups.Columns.Add("", 150)
 
-        pnlLeftBottom = New Panel()
-        pnlLeftBottom.Dock = DockStyle.Bottom
-        pnlLeftBottom.Height = 240
-        btnFolder = MakeButton(0, 8, 150, 30)
-        btnDelete = MakeButton(160, 8, 180, 30)
-        chkAuto = New CheckBox()
-        chkAuto.Location = New Point(0, 46)
-        chkAuto.Size = New Size(420, 24)
-        chkAuto.Checked = AutoEnabled()
-        chkAdapt = New CheckBox()
-        chkAdapt.Location = New Point(0, 72)
-        chkAdapt.Size = New Size(420, 24)
-        chkAdapt.Checked = AppSettings.AdaptPositions
-        txtLog = New TextBox()
-        txtLog.Multiline = True
-        txtLog.ReadOnly = True
-        txtLog.ScrollBars = ScrollBars.Vertical
-        txtLog.Location = New Point(0, 104)
-        txtLog.Size = New Size(420, 128)
-        pnlLeftBottom.Controls.AddRange(New Control() {btnFolder, btnDelete, chkAuto, chkAdapt, txtLog})
+        lblEmpty = New Label()
+        lblEmpty.Dock = DockStyle.Fill
+        lblEmpty.TextAlign = ContentAlignment.MiddleCenter
+        lblEmpty.Padding = New Padding(20)
+        lblEmpty.Visible = False
 
+        txtSearch = New TextBox()
+        txtSearch.Dock = DockStyle.Top
+
+        pnlListButtons = New Panel()
+        pnlListButtons.Dock = DockStyle.Bottom
+        pnlListButtons.Height = 46
+        btnFolder = MakeButton(0, 10, 150, 30)
+        btnDelete = MakeButton(160, 10, 150, 30)
+        pnlListButtons.Controls.AddRange(New Control() {btnFolder, btnDelete})
+
+        ctxList = New ContextMenuStrip()
+        miRestore = New ToolStripMenuItem()
+        miRestore.Font = New Font(ctxList.Font, FontStyle.Bold)
+        miDelete = New ToolStripMenuItem()
+        miFolder = New ToolStripMenuItem()
+        ctxList.Items.Add(miRestore)
+        ctxList.Items.Add(miDelete)
+        ctxList.Items.Add(New ToolStripSeparator())
+        ctxList.Items.Add(miFolder)
+        lvBackups.ContextMenuStrip = ctxList
+
+        ' ---- preview ----
         picPreview = New PictureBox()
         picPreview.Dock = DockStyle.Fill
         picPreview.BorderStyle = BorderStyle.FixedSingle
@@ -2611,12 +2915,29 @@ Friend Class MainForm
         pnlCap.Controls.Add(lblCap)
         pnlCap.Controls.Add(chkDiff)
 
+        ' the question before a restore, and afterwards the result with Undo
+        pnlConfirm = New Panel()
+        pnlConfirm.Dock = DockStyle.Top
+        pnlConfirm.Height = 84
+        pnlConfirm.Visible = False
+        pnlConfirm.Tag = "banner"
+        lblConfirm = New Label()
+        lblConfirm.Tag = "banner"
+        btnYes = MakeButton(0, 0, 130, 34)
+        btnYes.Tag = "primary"
+        btnNo = MakeButton(0, 0, 110, 34)
+        pnlConfirm.Controls.AddRange(New Control() {lblConfirm, btnYes, btnNo})
+
         ' Fill controls are added first, edge-docked ones after them
         split.Panel1.Controls.Add(lvBackups)
-        split.Panel1.Controls.Add(pnlLeftBottom)
+        split.Panel1.Controls.Add(lblEmpty)
+        split.Panel1.Controls.Add(txtSearch)
+        split.Panel1.Controls.Add(pnlListButtons)
         split.Panel2.Controls.Add(picPreview)
         split.Panel2.Controls.Add(pnlCap)
+        split.Panel2.Controls.Add(pnlConfirm)
         Me.Controls.Add(split)
+        Me.Controls.Add(pnlStatus)
         Me.Controls.Add(pnlTop)
 
         PreviewUi.AttachHover(picPreview, tip)
@@ -2627,39 +2948,18 @@ Friend Class MainForm
                                          redrawTimer.Stop()
                                          DoRedraw()
                                      End Sub
-    End Sub
-
-    ' Redraw at most ~30 times per second while the window or splitter is being dragged,
-    ' with a final redraw when the movement stops.
-    Private Sub ScheduleRedraw()
-        If (DateTime.Now - lastRedraw).TotalMilliseconds >= 30 Then
-            redrawTimer.Stop()
-            DoRedraw()
-        Else
-            redrawTimer.Stop()
-            redrawTimer.Start()
-        End If
-    End Sub
-
-    Private Sub DoRedraw()
-        lastRedraw = DateTime.Now
-        Try
-            RedrawPreview()
-        Catch ex As Exception
-            ' log once; a dialog on every frame would be unusable
-            If Not redrawFailed Then
-                redrawFailed = True
-                ErrorLog.Write("Preview drawing failed", ex)
-            End If
-        End Try
+        bannerTimer = New Timer()
+        bannerTimer.Interval = 20000
+        AddHandler bannerTimer.Tick, Sub(s As Object, e As EventArgs)
+                                         bannerTimer.Stop()
+                                         If bannerMode = 2 Then HideBanner()
+                                     End Sub
     End Sub
 
     Private Sub WireEvents()
         AddHandler pnlTop.Resize, Sub(s As Object, e As EventArgs) LayoutTop()
-        AddHandler pnlLeftBottom.Resize, Sub(s As Object, e As EventArgs) LayoutLeftBottom()
-        AddHandler btnLang.Click, Sub(s As Object, e As EventArgs) ChooseLang()
-        AddHandler btnAbout.Click, Sub(s As Object, e As EventArgs) OnAbout()
-        AddHandler btnTheme.Click, Sub(s As Object, e As EventArgs) OnTheme()
+        AddHandler pnlConfirm.Resize, Sub(s As Object, e As EventArgs) LayoutConfirm()
+        AddHandler btnSettings.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnSettings)
         AddHandler btnBackup.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnBackup)
         AddHandler btnRestore.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnRestore)
         AddHandler btnBrowse.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnBrowse)
@@ -2669,50 +2969,43 @@ Friend Class MainForm
         AddHandler lvBackups.SelectedIndexChanged, Sub(s As Object, e As EventArgs) OnSelectionChanged()
         AddHandler lvBackups.DoubleClick, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnRestore)
         AddHandler lvBackups.ClientSizeChanged, Sub(s As Object, e As EventArgs) FitListColumns()
+        AddHandler txtSearch.TextChanged, Sub(s As Object, e As EventArgs) RunSafe(AddressOf FillListDefault)
         AddHandler btnFolder.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnFolder)
         AddHandler btnDelete.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnDelete)
-        AddHandler chkAuto.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnAuto)
-        AddHandler chkAdapt.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnAdapt)
+        AddHandler miRestore.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnRestore)
+        AddHandler miDelete.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnDelete)
+        AddHandler miFolder.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnFolder)
+        AddHandler ctxList.Opening, Sub(s As Object, e As System.ComponentModel.CancelEventArgs)
+                                        e.Cancel = (lvBackups.SelectedItems.Count = 0)
+                                    End Sub
         AddHandler chkDiff.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnDiff)
+        AddHandler btnYes.Click, Sub(s As Object, e As EventArgs) RunSafe(AddressOf OnBannerYes)
+        AddHandler btnNo.Click, Sub(s As Object, e As EventArgs) HideBanner()
+        AddHandler lblStatus.Click, Sub(s As Object, e As EventArgs) OnHistory()
+        AddHandler lblHistory.Click, Sub(s As Object, e As EventArgs) OnHistory()
         AddHandler Me.Shown, Sub(s As Object, e As EventArgs) OnShownInit()
         AddHandler Me.Activated, Sub(s As Object, e As EventArgs) OnActivatedRefresh()
+        AddHandler Me.KeyDown, Sub(s As Object, e As KeyEventArgs) OnFormKey(e)
         LayoutTop()
-        LayoutLeftBottom()
+        LayoutConfirm()
     End Sub
 
     Private Sub LayoutTop()
-        btnTheme.Left = pnlTop.ClientSize.Width - btnTheme.Width - 15
-        lblInfo.Width = Math.Max(100, btnTheme.Left - 25)
-        btnLang.Left = pnlTop.ClientSize.Width - btnLang.Width - 15
-        btnAbout.Left = btnLang.Left - btnAbout.Width - 8
+        btnSettings.Left = pnlTop.ClientSize.Width - btnSettings.Width - 15
+        lblInfo.Width = Math.Max(100, btnSettings.Left - 25)
     End Sub
 
-    Private Sub LayoutLeftBottom()
-        Dim w As Integer = Math.Max(100, pnlLeftBottom.ClientSize.Width)
-        chkAuto.Width = w
-        chkAdapt.Width = w
-        txtLog.Width = w
-        txtLog.Height = Math.Max(40, pnlLeftBottom.ClientSize.Height - txtLog.Top)
-    End Sub
-
-    ' The last column takes whatever width is left, so the header has no empty (unstyled) part
-    Private fitting As Boolean = False
-
-    Private Sub FitListColumns()
-        If fitting OrElse lvBackups.Columns.Count < 2 Then Return
-        fitting = True
-        Try
-            Dim used As Integer = 0
-            For i As Integer = 0 To lvBackups.Columns.Count - 2
-                used += lvBackups.Columns(i).Width
-            Next
-            Dim w As Integer = lvBackups.ClientSize.Width - used
-            If w < 70 Then w = 70
-            Dim last As ColumnHeader = lvBackups.Columns(lvBackups.Columns.Count - 1)
-            If last.Width <> w Then last.Width = w
-        Finally
-            fitting = False
-        End Try
+    Private Sub LayoutConfirm()
+        Dim w As Integer = pnlConfirm.ClientSize.Width
+        Dim h As Integer = pnlConfirm.ClientSize.Height
+        btnNo.Top = (h - btnNo.Height) \ 2
+        btnYes.Top = btnNo.Top
+        btnNo.Left = w - btnNo.Width - 12
+        btnYes.Left = btnNo.Left - btnYes.Width - 8
+        lblConfirm.Left = 12
+        lblConfirm.Top = 6
+        lblConfirm.Width = Math.Max(50, btnYes.Left - 24)
+        lblConfirm.Height = Math.Max(20, h - 12)
     End Sub
 
     Private Sub RestoreWindow()
@@ -2721,7 +3014,7 @@ Friend Class MainForm
             For Each sc As Screen In Screen.AllScreens
                 If sc.WorkingArea.IntersectsWith(AppSettings.SavedBounds) Then vis = True
             Next
-            If vis AndAlso AppSettings.SavedBounds.Width >= 1000 AndAlso AppSettings.SavedBounds.Height >= 520 Then
+            If vis AndAlso AppSettings.SavedBounds.Width >= 1000 AndAlso AppSettings.SavedBounds.Height >= 560 Then
                 Me.StartPosition = FormStartPosition.Manual
                 Me.Bounds = AppSettings.SavedBounds
             End If
@@ -2735,13 +3028,13 @@ Friend Class MainForm
             split.Panel2MinSize = 260
         Catch
         End Try
-        Dim sd As Integer = 660
+        Dim sd As Integer = 560
         If AppSettings.Splitter > 0 Then sd = AppSettings.Splitter
         Try
             split.SplitterDistance = sd
         Catch
             Try
-                split.SplitterDistance = 660
+                split.SplitterDistance = 560
             Catch
             End Try
         End Try
@@ -2780,8 +3073,12 @@ Friend Class MainForm
     End Sub
 
     ' ---------------------------------------------------------------
+    '  Messages: the last one is shown in the status bar, all of them in the history
+    ' ---------------------------------------------------------------
     Private Sub Log(ByVal msg As String)
-        txtLog.AppendText(String.Format("[{0}] {1}{2}", DateTime.Now.ToString("HH:mm:ss"), msg, vbCrLf))
+        history.Add("[" & DateTime.Now.ToString("HH:mm:ss") & "] " & msg)
+        If history.Count > 500 Then history.RemoveAt(0)
+        lblStatus.Text = msg
     End Sub
 
     Private Sub RunSafe(ByVal act As Action)
@@ -2794,34 +3091,41 @@ Friend Class MainForm
         End Try
     End Sub
 
-    Private Sub ChooseLang()
-        Using f As New LanguageForm()
-            If f.ShowDialog(Me) = DialogResult.OK AndAlso f.SelectedCode IsNot Nothing AndAlso Not String.Equals(f.SelectedCode, Loc.Lang, StringComparison.OrdinalIgnoreCase) Then
-                Loc.Lang = f.SelectedCode
-                ApplyLang(True)
-            End If
+    Private Sub OnHistory()
+        Using f As New HistoryForm(history)
+            f.ShowDialog(Me)
         End Using
+    End Sub
+
+    Private Sub SetCue(ByVal tb As TextBox, ByVal text As String)
+        Dim go As Action = Sub() Native.SendMessageStr(tb.Handle, &H1501, New IntPtr(1), text)
+        If tb.IsHandleCreated Then
+            go()
+        Else
+            AddHandler tb.HandleCreated, Sub(s As Object, e As EventArgs) go()
+        End If
     End Sub
 
     Private Sub ApplyLang(ByVal refreshPreview As Boolean)
         Me.Text = Loc.T("title")
+        btnSettings.Text = Loc.T("btnSettings")
         btnBackup.Text = Loc.T("btnBackup")
         btnRestore.Text = Loc.T("btnRestore")
         btnBrowse.Text = Loc.T("btnBrowse")
         btnZoom.Text = Loc.T("btnZoom")
         btnFolder.Text = Loc.T("btnFolder")
         btnDelete.Text = Loc.T("btnDelete")
-        btnLang.Text = Loc.T("btnLang")
-        btnAbout.Text = Loc.T("btnAbout")
-        btnTheme.Text = Loc.T("theme_" & AppSettings.ThemeMode)
-        chkAuto.Text = Loc.T("chkAuto")
-        chkAdapt.Text = Loc.T("chkAdapt")
         chkDiff.Text = Loc.T("chkDiff")
-        lvBackups.Columns(0).Text = Loc.T("colFile")
-        lvBackups.Columns(1).Text = Loc.T("colDate")
+        lblHistory.Text = Loc.T("statusHistory")
+        miRestore.Text = Loc.T("btnRestore")
+        miDelete.Text = Loc.T("btnDelete")
+        miFolder.Text = Loc.T("btnFolder")
+        lvBackups.Columns(0).Text = Loc.T("colWhen")
+        lvBackups.Columns(1).Text = Loc.T("colType")
         lvBackups.Columns(2).Text = Loc.T("colCount")
-        lvBackups.Columns(3).Text = Loc.T("colRes")
-        lvBackups.Columns(4).Text = Loc.T("colScale")
+        lvBackups.Columns(3).Text = Loc.T("colScreen")
+        SetCue(txtSearch, Loc.T("searchHint"))
+        FillList(Nothing)
         UpdateInfo()
         If refreshPreview Then
             Try
@@ -2840,42 +3144,125 @@ Friend Class MainForm
     End Sub
 
     ' ---------------------------------------------------------------
-    '  List and preview
+    '  The list of backups
     ' ---------------------------------------------------------------
-    Private Sub RefreshList()
-        suppress = True
-        lvBackups.BeginUpdate()
-        lvBackups.Items.Clear()
+    Private Function CurrentSelectedPath() As String
+        If lvBackups.SelectedItems.Count = 0 Then Return Nothing
+        Return Convert.ToString(lvBackups.SelectedItems(0).Tag)
+    End Function
+
+    Private Shared Function TypeKey(ByVal fileName As String) As String
+        If fileName.StartsWith("Auto ", StringComparison.OrdinalIgnoreCase) Then Return "typeAuto"
+        If fileName.StartsWith("Pre-restore ", StringComparison.OrdinalIgnoreCase) Then Return "typePre"
+        If fileName.StartsWith("Imported ", StringComparison.OrdinalIgnoreCase) Then Return "typeImported"
+        Return "typeManual"
+    End Function
+
+    Private Shared Function WhenText(ByVal t As DateTime) As String
+        If t.Date = DateTime.Today Then Return Loc.T("today", t.ToString("HH:mm"))
+        If t.Date = DateTime.Today.AddDays(-1) Then Return Loc.T("yesterday", t.ToString("HH:mm"))
+        Return t.ToString("dd/MM/yyyy HH:mm")
+    End Function
+
+    ' reads the backup files (the details of each file are remembered until the file changes)
+    Private Sub RefreshList(Optional ByVal selectPath As String = Nothing)
+        If selectPath Is Nothing Then selectPath = CurrentSelectedPath()
+        entries.Clear()
         For Each fi As FileInfo In Store.ListBackups("*.json")
             Dim key As String = fi.FullName & "|" & fi.LastWriteTimeUtc.Ticks.ToString()
             Dim meta As String() = Nothing
             If Not metaCache.TryGetValue(key, meta) Then
-                meta = New String() {"?", "?", "-"}
+                meta = New String() {"?", "?"}
                 Try
                     Dim d As BackupData = Store.ReadBackup(fi.FullName)
-                    meta(0) = d.Res
+                    meta(0) = ScreenInfo.ResText(d.Res, d.Dpi)
                     meta(1) = d.Icons.Count.ToString()
-                    meta(2) = ScreenInfo.Percent(d.Dpi).ToString() & "%"
                 Catch
                 End Try
                 metaCache(key) = meta
             End If
-            Dim it As New ListViewItem(fi.Name)
-            it.SubItems.Add(fi.LastWriteTime.ToString("dd/MM/yyyy HH:mm:ss"))
-            it.SubItems.Add(meta(1))
-            it.SubItems.Add(meta(0))
-            it.SubItems.Add(meta(2))
-            it.Tag = fi.FullName
-            lvBackups.Items.Add(it)
+            Dim en As New BackupEntry()
+            en.FilePath = fi.FullName
+            en.Time = fi.LastWriteTime
+            en.TypeKey = TypeKey(fi.Name)
+            en.ScreenText = meta(0)
+            en.Count = meta(1)
+            entries.Add(en)
+        Next
+        FillList(selectPath)
+    End Sub
+
+    Private Sub FillListDefault()
+        FillList(Nothing)
+    End Sub
+
+    ' shows the entries that match the search text, or the message for an empty list
+    Private Sub FillList(ByVal selectPath As String)
+        If selectPath Is Nothing Then selectPath = CurrentSelectedPath()
+        Dim filter As String = txtSearch.Text.Trim()
+        suppress = True
+        lvBackups.BeginUpdate()
+        lvBackups.Items.Clear()
+        Dim toSelect As ListViewItem = Nothing
+        For Each en As BackupEntry In entries
+            Dim whenTxt As String = WhenText(en.Time)
+            Dim typeTxt As String = Loc.T(en.TypeKey)
+            Dim hay As String = whenTxt & " " & typeTxt & " " & en.ScreenText & " " & Path.GetFileName(en.FilePath)
+            If filter.Length = 0 OrElse hay.IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) >= 0 Then
+                Dim it As New ListViewItem(whenTxt)
+                it.SubItems.Add(typeTxt)
+                it.SubItems.Add(en.Count)
+                it.SubItems.Add(en.ScreenText)
+                it.Tag = en.FilePath
+                lvBackups.Items.Add(it)
+                If toSelect Is Nothing AndAlso selectPath IsNot Nothing AndAlso String.Equals(en.FilePath, selectPath, StringComparison.OrdinalIgnoreCase) Then toSelect = it
+            End If
         Next
         lvBackups.EndUpdate()
         suppress = False
-        If lvBackups.Items.Count > 0 Then
-            ' selecting the first item triggers the preview update
-            lvBackups.Items(0).Selected = True
-        Else
-            RunSafe(AddressOf UpdatePreview)
+
+        Dim none As Boolean = (lvBackups.Items.Count = 0)
+        lvBackups.Visible = Not none
+        lblEmpty.Visible = none
+        If none Then
+            If entries.Count = 0 Then
+                lblEmpty.Text = Loc.T("emptyList")
+            Else
+                lblEmpty.Text = Loc.T("emptyFilter")
+            End If
         End If
+        st.NoBackups = (entries.Count = 0)
+
+        If none Then
+            shownPath = ""
+            RunSafe(AddressOf UpdatePreview)
+        Else
+            If toSelect Is Nothing Then toSelect = lvBackups.Items(0)
+            suppress = True
+            toSelect.Selected = True
+            suppress = False
+            toSelect.EnsureVisible()
+            ' the preview only needs updating when another backup is now selected
+            If Not String.Equals(shownPath, Convert.ToString(toSelect.Tag), StringComparison.OrdinalIgnoreCase) Then RunSafe(AddressOf UpdatePreview)
+        End If
+    End Sub
+
+    ' The last column takes whatever width is left, so the header has no empty (unstyled) part
+    Private Sub FitListColumns()
+        If fitting OrElse lvBackups.Columns.Count < 2 Then Return
+        fitting = True
+        Try
+            Dim used As Integer = 0
+            For i As Integer = 0 To lvBackups.Columns.Count - 2
+                used += lvBackups.Columns(i).Width
+            Next
+            Dim w As Integer = lvBackups.ClientSize.Width - used
+            If w < 70 Then w = 70
+            Dim last As ColumnHeader = lvBackups.Columns(lvBackups.Columns.Count - 1)
+            If last.Width <> w Then last.Width = w
+        Finally
+            fitting = False
+        End Try
     End Sub
 
     Private Sub OnSelectionChanged()
@@ -2883,6 +3270,9 @@ Friend Class MainForm
         RunSafe(AddressOf UpdatePreview)
     End Sub
 
+    ' ---------------------------------------------------------------
+    '  The preview
+    ' ---------------------------------------------------------------
     Private Sub UpdatePreview()
         IconCache.Load()
         lastPrev = DateTime.Now
@@ -2891,6 +3281,7 @@ Friend Class MainForm
             st.Stats = Nothing
             st.Title = ""
             lblCap.Text = ""
+            shownPath = ""
         Else
             Dim fp As String = Convert.ToString(lvBackups.SelectedItems(0).Tag)
             Dim stamp As DateTime = File.GetLastWriteTimeUtc(fp)
@@ -2907,6 +3298,7 @@ Friend Class MainForm
                     ErrorLog.Write("Backup could not be read: " & fp, ex)
                 End Try
             End If
+            shownPath = fp
             If d Is Nothing Then
                 st.Data = Nothing
                 st.Stats = Nothing
@@ -2943,65 +3335,34 @@ Friend Class MainForm
         PreviewUi.SetPic(picPreview, st)
     End Sub
 
-    ' ---------------------------------------------------------------
-    '  Actions
-    ' ---------------------------------------------------------------
-    Private Sub OnBackup()
-        Dim fp As String = Store.SaveBackup("Icons")
-        Dim n As Integer = Store.LastSavedCount
-        Log(Loc.T("logSaved", n, Path.GetFileName(fp)))
-        If IconPictures.LastNotes.Count > 0 Then
-            Log(Loc.T("logIconNotes", String.Join(", ", IconPictures.LastNotes.Take(8).ToArray())))
-            ErrorLog.Note("Icons without an exact picture: " & String.Join(", ", IconPictures.LastNotes.ToArray()))
+    ' Redraw at most ~30 times per second while the window or splitter is being dragged,
+    ' with a final redraw when the movement stops.
+    Private Sub ScheduleRedraw()
+        If (DateTime.Now - lastRedraw).TotalMilliseconds >= 30 Then
+            redrawTimer.Stop()
+            DoRedraw()
+        Else
+            redrawTimer.Stop()
+            redrawTimer.Start()
         End If
-        RefreshList()
-        UpdateInfo()
     End Sub
 
-    Private Sub OnRestore()
-        If lvBackups.SelectedItems.Count = 0 Then
-            MessageBox.Show(Me, Loc.T("selectFirst"), Loc.T("restoreT"))
-            Return
-        End If
-        DoRestore(Convert.ToString(lvBackups.SelectedItems(0).Tag))
-    End Sub
-
-    Private Sub OnBrowse()
-        Using dlg As New OpenFileDialog()
-            dlg.Filter = Loc.T("filter")
-            If Directory.Exists(Store.BackupDir) Then dlg.InitialDirectory = Store.BackupDir
-            If dlg.ShowDialog(Me) = DialogResult.OK Then DoRestore(dlg.FileName)
-        End Using
-    End Sub
-
-    Private Sub DoRestore(ByVal fp As String)
-        If DesktopView.AutoArrangeOn() Then Throw New Exception(Loc.T("autoArr"))
-        Dim d As BackupData = Adapter.MaybeAdapt(Store.ReadBackup(fp))
-        Dim msg As String = Loc.T("confirm", Path.GetFileName(fp))
-        Dim cur As CurIndex = Diff.CurrentMap()
-        If cur IsNot Nothing Then
-            Dim sts As DiffStats = Diff.Compute(d, cur)
-            If sts.Moved = 0 Then
-                MessageBox.Show(Me, Loc.T("nothingToDo"), Loc.T("restoreT"))
-                Return
+    Private Sub DoRedraw()
+        lastRedraw = DateTime.Now
+        Try
+            RedrawPreview()
+        Catch ex As Exception
+            ' log once; a dialog on every frame would be unusable
+            If Not redrawFailed Then
+                redrawFailed = True
+                ErrorLog.Write("Preview drawing failed", ex)
             End If
-            msg = msg & vbLf & vbLf & Loc.T("diffSummary", sts.Moved, sts.Same, sts.Missing)
-        End If
-        If d.Adapted Then msg = msg & Loc.T("adaptInfo", d.AdaptedFrom, ScreenInfo.ResText(d.Res, d.Dpi))
-        Dim nowRes As String = Store.ScreenText()
-        If d.Res <> nowRes Then msg = msg & Loc.T("resWarn", d.Res, nowRes)
-        Dim nowDpi As Integer = Store.DpiNow()
-        If d.Dpi <> nowDpi Then msg = msg & Loc.T("dpiWarn", ScreenInfo.Percent(d.Dpi), ScreenInfo.Percent(nowDpi))
-        If MessageBox.Show(Me, msg, Loc.T("restoreT"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        End Try
+    End Sub
 
-        Store.SaveBackup("Pre-restore", False)
-
-        Dim moved As Integer = DesktopView.SetIcons(d.Icons)
-        Dim missing As Integer = d.Icons.Count - moved
-        Dim note As String = ""
-        If missing > 0 Then note = Loc.T("logMissing", missing)
-        Log(Loc.T("logRestore", moved, note))
-        RefreshList()
+    Private Sub OnDiff()
+        st.ShowDiff = chkDiff.Checked
+        UpdatePreview()
     End Sub
 
     Private Sub OnZoom()
@@ -3012,14 +3373,146 @@ Friend Class MainForm
         End Using
     End Sub
 
+    ' ---------------------------------------------------------------
+    '  Save, restore, undo
+    ' ---------------------------------------------------------------
+    Private Sub OnBackup()
+        Dim fp As String = Store.SaveBackup("Icons")
+        Log(Loc.T("logSaved", Store.LastSavedCount, Path.GetFileName(fp)))
+        If IconPictures.LastNotes.Count > 0 Then
+            Log(Loc.T("logIconNotes", String.Join(", ", IconPictures.LastNotes.Take(8).ToArray())))
+            ErrorLog.Note("Icons without an exact picture: " & String.Join(", ", IconPictures.LastNotes.ToArray()))
+        End If
+        RefreshList(fp)
+        UpdateInfo()
+    End Sub
+
+    Private Sub OnRestore()
+        Dim fp As String = CurrentSelectedPath()
+        If fp Is Nothing Then
+            Log(Loc.T("selectFirst"))
+            Return
+        End If
+        BeginRestore(fp)
+    End Sub
+
+    ' a backup file from anywhere: it is copied into the backups folder, then restored like any other
+    Private Sub OnBrowse()
+        Dim src As String = Nothing
+        Using dlg As New OpenFileDialog()
+            dlg.Filter = Loc.T("filter")
+            If Directory.Exists(Store.BackupDir) Then dlg.InitialDirectory = Store.BackupDir
+            If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
+            src = dlg.FileName
+        End Using
+        Store.ReadBackup(src)          ' throws if the file is not a backup of this version
+        Dim dest As String = src
+        If Not String.Equals(Path.GetDirectoryName(src), Store.BackupDir, StringComparison.OrdinalIgnoreCase) Then
+            If Not Directory.Exists(Store.BackupDir) Then Directory.CreateDirectory(Store.BackupDir)
+            dest = Path.Combine(Store.BackupDir, "Imported " & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".json")
+            File.Copy(src, dest)
+            Log(Loc.T("logImported", Path.GetFileName(src)))
+        End If
+        RefreshList(dest)
+        BeginRestore(dest)
+    End Sub
+
+    Private Sub BeginRestore(ByVal fp As String)
+        If DesktopView.AutoArrangeOn() Then Throw New Exception(Loc.T("autoArr"))
+        Dim d As BackupData = Adapter.MaybeAdapt(Store.ReadBackup(fp))
+        Dim lines As New List(Of String)
+        lines.Add(Loc.T("bannerRestore", Path.GetFileName(fp)))
+        Dim cur As CurIndex = Diff.CurrentMap()
+        If cur IsNot Nothing Then
+            Dim sts As DiffStats = Diff.Compute(d, cur)
+            If sts.Moved = 0 Then
+                HideBanner()
+                Log(Loc.T("nothingToDo"))
+                Return
+            End If
+            lines.Add(Loc.T("diffSummary", sts.Moved, sts.Same, sts.Missing))
+        End If
+        If d.Adapted Then
+            lines.Add(Loc.T("adaptInfo", d.AdaptedFrom, ScreenInfo.ResText(d.Res, d.Dpi)).Trim())
+        Else
+            Dim nowRes As String = Store.ScreenText()
+            If d.Res <> nowRes Then lines.Add(Loc.T("resWarn", d.Res, nowRes).Trim())
+            Dim nowDpi As Integer = Store.DpiNow()
+            If d.Dpi <> nowDpi Then lines.Add(Loc.T("dpiWarn", ScreenInfo.Percent(d.Dpi), ScreenInfo.Percent(nowDpi)).Trim())
+        End If
+        pendingData = d
+        ShowBanner(1, String.Join(vbLf, lines.ToArray()))
+    End Sub
+
+    Private Sub ShowBanner(ByVal mode As Integer, ByVal text As String)
+        bannerTimer.Stop()
+        bannerMode = mode
+        lblConfirm.Text = text
+        If mode = 1 Then
+            btnYes.Text = Loc.T("restoreT")
+            btnYes.Visible = True
+            btnNo.Text = Loc.T("btnCancel")
+        Else
+            btnYes.Text = Loc.T("btnUndo")
+            btnYes.Visible = (undoPath IsNot Nothing)
+            btnNo.Text = Loc.T("btnOk")
+            bannerTimer.Start()
+        End If
+        pnlConfirm.Visible = True
+        LayoutConfirm()
+        If mode = 1 Then btnYes.Focus()
+    End Sub
+
+    Private Sub HideBanner()
+        bannerTimer.Stop()
+        bannerMode = 0
+        pendingData = Nothing
+        pnlConfirm.Visible = False
+    End Sub
+
+    Private Sub OnBannerYes()
+        If bannerMode = 1 Then
+            ExecuteRestore()
+        ElseIf bannerMode = 2 Then
+            UndoRestore()
+        End If
+    End Sub
+
+    Private Sub ExecuteRestore()
+        Dim d As BackupData = pendingData
+        If d Is Nothing Then Return
+        HideBanner()
+        undoPath = Store.SaveBackup("Pre-restore", False)
+        Dim moved As Integer = DesktopView.SetIcons(d.Icons)
+        Dim missing As Integer = d.Icons.Count - moved
+        Dim note As String = ""
+        If missing > 0 Then note = Loc.T("logMissing", missing)
+        Dim msg As String = Loc.T("logRestore", moved, note)
+        Log(msg)
+        RefreshList()
+        UpdatePreview()
+        ShowBanner(2, msg)
+    End Sub
+
+    Private Sub UndoRestore()
+        Dim fp As String = undoPath
+        HideBanner()
+        If fp Is Nothing OrElse Not File.Exists(fp) Then Return
+        Dim b As BackupData = Store.ReadBackup(fp)
+        Dim moved As Integer = DesktopView.SetIcons(b.Icons)
+        undoPath = Nothing
+        Log(Loc.T("logUndo", moved))
+        UpdatePreview()
+    End Sub
+
     Private Sub OnFolder()
         If Not Directory.Exists(Store.BackupDir) Then Directory.CreateDirectory(Store.BackupDir)
         System.Diagnostics.Process.Start("explorer.exe", """" & Store.BackupDir & """")
     End Sub
 
     Private Sub OnDelete()
-        If lvBackups.SelectedItems.Count = 0 Then Return
-        Dim fp As String = Convert.ToString(lvBackups.SelectedItems(0).Tag)
+        Dim fp As String = CurrentSelectedPath()
+        If fp Is Nothing Then Return
         If MessageBox.Show(Me, Loc.T("delConfirm", Path.GetFileName(fp)), Loc.T("delTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) = DialogResult.Yes Then
             File.Delete(fp)
             Log(Loc.T("logDeleted", Path.GetFileName(fp)))
@@ -3027,34 +3520,46 @@ Friend Class MainForm
         End If
     End Sub
 
-    Private Sub OnAbout()
-        MessageBox.Show(Me, Loc.T("aboutText", AppInfo.Version, Store.BaseDir, ErrorLog.LogPath), Loc.T("aboutTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+    ' ---------------------------------------------------------------
+    '  Keyboard: Ctrl+S save, Ctrl+F search, Enter restore, Delete delete, Esc closes the question
+    ' ---------------------------------------------------------------
+    Private Sub OnFormKey(ByVal e As KeyEventArgs)
+        If e.Control AndAlso e.KeyCode = Keys.S Then
+            e.SuppressKeyPress = True
+            RunSafe(AddressOf OnBackup)
+        ElseIf e.Control AndAlso e.KeyCode = Keys.F Then
+            e.SuppressKeyPress = True
+            txtSearch.Focus()
+        ElseIf e.KeyCode = Keys.Escape AndAlso pnlConfirm.Visible Then
+            HideBanner()
+        ElseIf lvBackups.Focused AndAlso e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            RunSafe(AddressOf OnRestore)
+        ElseIf lvBackups.Focused AndAlso e.KeyCode = Keys.Delete Then
+            RunSafe(AddressOf OnDelete)
+        End If
     End Sub
 
-    ' Auto (follows Windows) -> Dark -> Light -> Auto
-    Private Sub OnTheme()
-        Select Case AppSettings.ThemeMode
-            Case "auto"
-                AppSettings.ThemeMode = "dark"
-            Case "dark"
-                AppSettings.ThemeMode = "light"
-            Case Else
-                AppSettings.ThemeMode = "auto"
-        End Select
-        Theme.Resolve()
-        Theme.Apply(Me)
-        Theme.StyleToolTip(tip)
-        ApplyLang(False)
-    End Sub
-
-    Private Sub OnAdapt()
-        AppSettings.AdaptPositions = chkAdapt.Checked
-        UpdatePreview()
-    End Sub
-
-    Private Sub OnDiff()
-        st.ShowDiff = chkDiff.Checked
-        UpdatePreview()
+    ' ---------------------------------------------------------------
+    '  Settings
+    ' ---------------------------------------------------------------
+    Private Sub OnSettings()
+        Using f As New SettingsForm(Loc.Lang, AppSettings.ThemeMode, AutoEnabled(), AppSettings.AdaptPositions)
+            If f.ShowDialog(Me) <> DialogResult.OK Then Return
+            If f.ResultAuto <> AutoEnabled() Then SetAuto(f.ResultAuto)
+            Dim adaptChanged As Boolean = (f.ResultAdapt <> AppSettings.AdaptPositions)
+            AppSettings.AdaptPositions = f.ResultAdapt
+            If f.ResultTheme <> AppSettings.ThemeMode Then
+                AppSettings.ThemeMode = f.ResultTheme
+                Theme.Resolve()
+                Theme.Apply(Me)
+                Theme.StyleMenu(ctxList)
+                Theme.StyleToolTip(tip)
+            End If
+            Loc.Lang = f.ResultLang
+            ApplyLang(True)
+            If adaptChanged Then HideBanner()
+        End Using
     End Sub
 
     ' ---------------------------------------------------------------
@@ -3076,19 +3581,15 @@ Friend Class MainForm
         End Try
     End Function
 
-    Private Sub OnAuto()
-        Try
-            Using k As RegistryKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, True)
-                If chkAuto.Checked Then
-                    k.SetValue(RunName, RunValue())
-                    Log(Loc.T("logAutoOn"))
-                Else
-                    k.DeleteValue(RunName, False)
-                    Log(Loc.T("logAutoOff"))
-                End If
-            End Using
-        Finally
-            chkAuto.Checked = AutoEnabled()
-        End Try
+    Private Sub SetAuto(ByVal enable As Boolean)
+        Using k As RegistryKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, True)
+            If enable Then
+                k.SetValue(RunName, RunValue())
+                Log(Loc.T("logAutoOn"))
+            Else
+                k.DeleteValue(RunName, False)
+                Log(Loc.T("logAutoOff"))
+            End If
+        End Using
     End Sub
 End Class

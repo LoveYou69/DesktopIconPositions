@@ -17,7 +17,7 @@ It talks to the desktop through its own shell interfaces (`IFolderView`), so it 
 - **Safety net:** a `Pre-restore` backup is made automatically before every restore.
 - **Automatic backup at logon** (optional): runs silently without a window, waits for the desktop to load, skips the backup if nothing changed and keeps the newest 20.
 - **Languages:** English and Greek are built in; any other language can be added with a plain text file (see [Translations](#translations)).
-- **Dark mode:** follows the Windows app theme by default; one button cycles *Auto / Dark / Light*.
+- **Dark mode:** follows the Windows app theme by default; *Auto / Dark / Light* can be chosen in the settings.
 - **Portable:** everything lives next to the program (see [Files](#files)). The only thing outside the folder is the optional logon entry, which you control with a checkbox.
 - Remembers the window position and size, the splitter position, the language and the theme.
 - Writes an error log (`DesktopIconPositions.log`) next to the program when something goes wrong.
@@ -44,20 +44,20 @@ If the build fails, the error lines are printed in the window.
 
 ## Use
 
-| Button / option | What it does |
+| Action | What it does |
 |---|---|
-| **Save positions** | Saves the current layout as a new backup |
-| **Restore selected** (or double-click) | Restores the selected backup after showing what will change |
-| **Restore from file…** | Restores a `.json` backup from another folder |
+| **Save positions** (`Ctrl+S`) | Saves the current layout as a new backup |
+| **Restore selected** (`Enter`, double-click, or right-click ▸ Restore) | Shows above the preview what will change and asks for confirmation; after the restore it offers **Undo** for 20 seconds |
+| **Restore from file…** | Copies a backup file from anywhere into the `Backups` folder (as `Imported …`) and restores it the same way |
 | **Enlarge preview** (or double-click the picture) | Opens a large, resizable preview; `Esc` closes it |
 | **Show changes vs. current desktop** | Turns the comparison overlay on or off |
-| **Adjust positions when the resolution or scale differs** | Turns the adjustment described above on or off |
-| **Auto backup at every Windows logon** | Adds or removes the silent logon backup |
-| **Language ▾** | Picks the language, or exports a translation template |
-| **Theme: Auto / Dark / Light** | Cycles the colour theme (Auto follows Windows) |
-| **Open folder** / **Delete selected** | Manage the backups |
+| **Search box** (`Ctrl+F`) | Filters the list by date, type, screen or file name |
+| **⚙ Settings** | Language (and a translation template), theme *Auto / Dark / Light*, automatic backup at logon, adjusting positions to another resolution or scale, the backups folder, About |
+| **Open folder**, **Delete selected** (`Del`) | Manage the backups |
+| **Status bar** | Shows the last message; click it to see the history of messages |
 
-The splitter between the list and the preview can be dragged; the list keeps its width when the window is resized. The list shows the file, date, number of icons, resolution and display scale of every backup.
+The list shows when each backup was made, its type (manual, automatic, before a restore, imported), the number of icons and the screen (resolution @ display scale). The splitter between the list and the preview can be dragged; the list keeps its width when the window is resized.
+
 
 ## Files
 
@@ -73,7 +73,7 @@ Backups\
     Pre-restore 20261219_112200.json taken before each restore
     icons.cache                      icon pictures shared by all backups
 lang\                         optional translations
-    template.txt                     exported from the program (Language ▾ ▸ Export translation template)
+    template.txt                     exported from the program (⚙ Settings ▸ Export translation template)
     fr.txt                           a translation you made
 ```
 
@@ -81,6 +81,7 @@ A backup looks like this:
 
 ```json
 {
+  "Format": 1,
   "Created": "2026-12-19T11:01:01",
   "Screen": "2560x1440",
   "Dpi": 120,
@@ -93,7 +94,7 @@ A backup looks like this:
 }
 ```
 
-`<Desktop>` and `<PublicDesktop>` stand for the desktop folders of the current account, so a backup also matches on another account or when the desktop is moved to OneDrive. Backups made by earlier versions (no `Path`, no `Dpi`) still work: they are matched by name.
+`<Desktop>` and `<PublicDesktop>` stand for the desktop folders of the current account, so a backup also matches on another account or when the desktop is moved to OneDrive. `Format` is the version of the file layout; a file with another number is not accepted.
 
 Deleting `settings.json` resets the settings. Deleting `icons.cache` only removes the pictures; the next manual backup recreates them.
 
@@ -101,7 +102,7 @@ Deleting `settings.json` resets the settings. Deleting `icons.cache` only remove
 
 English and Greek are built in. To add a language:
 
-1. Open **Language ▾** and press **Export translation template**. This writes `lang\template.txt` with all English texts.
+1. Open **⚙ Settings** and press **Export translation template**. This writes `lang\template.txt` with all English texts.
 2. Copy it to `lang\<code>.txt` (for example `fr.txt`) and save it as UTF-8.
 3. At the top set `@code` (the language code, e.g. `fr`) and `@name` (the name shown in the list), then translate the text after each `=`.
 
@@ -123,7 +124,6 @@ Rules: lines starting with `#` are comments; keep `{0}`, `{1}`… as they are; `
 
 ## Limitations
 
-- Backups made before version 1.6 have no paths and are matched by display name (so the language and file-extension caveats still apply to them).
 - The preview draws the primary screen only; icons placed on other monitors are drawn outside the screen frame.
 - The adjustment of positions is an approximation: it keeps each icon's distance from the nearest edge in grid cells and moves an icon to a free neighbouring cell if two would land in the same one.
 - Thumbnails depend on what Windows can produce; a folder or file may show a plain icon where Explorer shows a thumbnail.
@@ -136,7 +136,7 @@ The program no longer reads or writes the memory of other processes. The `.exe` 
 
 ## Status
 
-Version 1.9. Personal project, still being tested. Please report problems together with the matching lines from `DesktopIconPositions.log`.
+Version 1.0. Personal project, still being tested. Please report problems together with the matching lines from `DesktopIconPositions.log`.
 
 ## License
 
